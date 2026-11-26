@@ -1,0 +1,24 @@
+[versions]
+agp = "9.3.2"
+android-compileSdk = "36"
+android-minSdk = "24"
+detekt = "1.23.8"
+dokka = "2.2.0"
+google-play-services-time = "16.0.1"
+kotlin = "2.4.21"
+kotlinx-coroutines = "1.11.0"
+kover = "0.9.11"
+ktor = "3.5.2"
+
+[libraries]
+google-play-services-time = { module = "com.google.android.gms:play-services-time", version.ref = "google-play-services-time" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
+
+[plugins]
+android-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
+kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }

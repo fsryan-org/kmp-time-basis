@@ -1,0 +1,368 @@
+# kmp-time-basis: Project Plan
+
+Status: draft 7, 2026-11-27. Licence: Apache 2.0. Open source from the first commit.
+
+Maven coordinates: group `com.fsryan.util`, base artifact `kmp-time-basis`.
+
+A **time basis** is the pair the library is built around: a synchronized time and the uptime reading taken at the moment of that sync. Every synchronized time the library reports is computed from the current basis. The name also reflects that the time can come from any source; SNTP is one implementation, not the identity of the library.
+
+## 1. Purpose
+
+A Kotlin Multiplatform library that gives an application its own trustworthy clock, independent of the device's wall clock.
+
+The library synchronizes with a time source, then projects the current time forward using the device's **uptime** (a monotonic clock). After a successful sync, changes to the device's date and time settings have no effect on the time the library reports.
+
+### What makes it different
+
+Uptime anchoring is the main differentiator. A review of the existing KMP options on 2026-11-27 found:
+
+| Library | Gap |
+|---|---|
+| TIDAL networktime | Good NTP sample selection, but anchored to the wall clock; no JS or Wasm targets |
+| Kronos-Multiplatform | Truncates to whole seconds on iOS |
+| kronosync | Wall-clock anchored; accepts the first server that answers |
+| trusted-time-kmp | Uptime anchored, but its HTTP `Date` header source has whole-second resolution |
+
+None combines a real SNTP engine, millisecond fidelity, and an uptime anchor across all the targets below.
+
+## 2. Requirements
+
+### Functional
+
+| ID | Requirement |
+|---|---|
+| F1 | Targets: JVM, Android, iOS, JS (browser), WasmJs (browser) |
+| F2 | Obtain network time by SNTP over UDP where the platform allows UDP |
+| F3 | Degrade gracefully to an HTTP time source when UDP is unavailable or blocked. Browsers always use HTTP |
+| F4 | On Android, use Google's TrustedTime API by default; fall back to SNTP, then HTTP, when Play services is missing, out of date, or has no time signal |
+| F5 | After sync, compute "now" as synced time plus elapsed uptime. The wall clock is never read to compute the current synchronized time |
+| F6 | Millisecond fidelity or better on every target. No truncation to whole seconds anywhere |
+| F7 | The primary module accepts multiple injected time sources through one base interface, tried in order |
+| F8 | Before the first successful sync, any request for synchronized time throws an exception. The library never returns system time as a substitute |
+| F9 | A `StateFlow` exposes the current time basis. Its value is absent until the first sync, which gives a synchronous way to check whether a sync has occurred. It is not a flow of the present time |
+| F9a | The `StateFlow` is the only place a `TimeBasis` is stored. Every sync causes an emission, and that emission is the signal that synchronization has occurred |
+| F9b | A `TimeBasis` holds: the synchronized time, the uptime at the sync, the system clock time at the sync, the ID of the source that produced it, and that source's type |
+| F10 | A synchronous API converts an uptime reading into a synchronized time. It throws if no sync has occurred |
+| F10a | A synchronous API converts a system clock time into a synchronized time, as a last resort. It throws if no sync has occurred. Its documentation states that the result is wrong if the wall clock changed, and that it should be used only when no uptime reading is usable |
+| F11 | The clock is also usable as a `kotlin.time.Clock` |
+| F11a | `sync()` is a non-suspending function returning `Unit`. Its result arrives through the `StateFlow` |
+| F12 | Some level of persistence of the time basis across process death, with the consumer able to configure how far a persisted basis is trusted |
+| F13 | A consumer can inject a `suspend` function that returns a string containing the time, and the library treats it as a time source. The string is ISO-8601 |
+| F14 | An HTTP time source that leaves open how the time is requested and extracted |
+| F15 | A Ktor server component that makes it easy to add a route answering HTTP `HEAD` with a time header |
+| F16 | That route can be installed inside or outside an authenticated block of the server's routing configuration |
+| F17 | An opinionated HTTP client source that speaks exactly the protocol of the server component |
+| F18 | The consumer chooses the header names when configuring the server component and the matching client |
+
+### The use case behind F9 to F10a
+
+An application often needs to timestamp an event before any sync has succeeded. The intended pattern is:
+
+1. When the event happens, the application stores the uptime reading and the system clock time for it, not a synchronized time.
+2. It collects the `StateFlow`. An emission means a basis now exists.
+3. It re-derives the true time of each cached event from the basis, using the uptime conversion.
+4. If the process died before the sync (a crash, or the OS killing the app), the stored uptime may no longer be usable. The system clock conversion is the fallback for that case.
+
+### Non-functional
+
+| ID | Requirement |
+|---|---|
+| N1 | Built on current Kotlin and Ktor releases. This matters most for the JS and WasmJs targets |
+| N2 | HTTP transport uses the Ktor HTTP client; the server component uses Ktor server |
+| N3 | The primary module has no Ktor and no Play services dependency |
+| N4 | Protocol logic (packet format, offset maths, sample selection) lives in common code and is unit-tested without a network |
+| N5 | Coroutine-friendly: no blocking of the caller's thread, and cancellation propagates |
+| N6 | Clean implementation. TIDAL's approach is a reference for the algorithm; no code is copied |
+| N7 | No internal FS Ryan dependencies, in any module or in the build itself. Nothing closed-source, such as fsryan foundation, may be added. Every dependency and Gradle plugin must be open source and resolvable from public repositories |
+
+### Out of scope for v1
+
+- Periodic background re-sync
+- NTS (authenticated NTP)
+- Targets beyond the five in F1 (macOS, tvOS, watchOS, Linux, Windows, Node.js)
+- A public time endpoint. FS Ryan's own endpoint is internal only
+
+## 3. Modules
+
+| Artifact | Targets | Contents | Depends on |
+|---|---|---|---|
+| `kmp-time-basis` | All five | Base source interface, source injection, the function-backed source (F13), SNTP-over-UDP source (JVM, Android, iOS), uptime sources, the synced clock and its APIs | Coroutines only |
+| `kmp-time-basis-http` | All five | Open-ended HTTP source: the caller supplies the Ktor `HttpClient`, how to build the request, and how to extract the time string from the response | `kmp-time-basis`, Ktor client core |
+| `kmp-time-basis-ktor-protocol` | All five | The wire contract shared by client and server: the configuration type holding the header name, and the time string format | Nothing |
+| `kmp-time-basis-ktor-client` | All five | Opinionated HTTP source for the server module's route | `kmp-time-basis-http`, `kmp-time-basis-ktor-protocol` |
+| `kmp-time-basis-ktor-server` | JVM to start | A `Route` extension that installs the `HEAD` time route | Ktor server core, `kmp-time-basis-ktor-protocol` |
+| `kmp-time-basis-android-trustedtime` | Android | Source backed by Google's TrustedTime API | `kmp-time-basis`, Play services |
+
+Names other than `kmp-time-basis` are proposals.
+
+A browser application must add an HTTP module or inject its own function, because the primary module alone has no transport that works in a browser.
+
+## 4. Decisions
+
+"Decided" means agreed in discussion. "Proposed" is a recommendation that still needs a yes or no.
+
+| # | Decision | Status |
+|---|---|---|
+| D1 | Apache 2.0, open source from the first commit | Decided |
+| D2 | Uptime anchoring is the core design principle | Decided |
+| D3 | Targets are JVM, Android, iOS, JS browser, WasmJs | Decided |
+| D4 | SNTP over UDP first, HTTP fallback through a Ktor HTTP client | Decided |
+| D5 | Android defaults to TrustedTime and falls back to the SNTP code shared with JVM | Decided |
+| D6 | Write our own implementation on current Kotlin, using TIDAL's approach as reference | Decided |
+| D7 | Group ID `com.fsryan.util`, artifact `kmp-time-basis` | Decided |
+| D8 | Time sources sit behind one base interface and are injected into the primary module | Decided |
+| D9 | The HTTP source lives in its own module and is open-ended about how time is requested | Decided |
+| D10 | A separate opinionated client module matches the server module | Decided |
+| D11 | A Ktor server module adds a `HEAD` route that returns the time in a header, installable inside or outside authentication | Decided |
+| D12 | Never-synced behaviour is to throw an exception | Decided |
+| D13 | A `StateFlow` holds the time basis, with no value before the first sync. It is the only place a `TimeBasis` is stored, and every sync emits | Decided |
+| D14 | A synchronous API converts an uptime reading to synchronized time | Decided |
+| D15 | A synchronous API converts a system clock time to synchronized time, documented as a last resort that is wrong whenever the wall clock has changed (reverses the draft 3 decision) | Decided |
+| D15a | `TimeBasis` stores the system clock time at the sync, plus the source ID and source type | Decided |
+| D15b | `sync()` is non-suspending and returns `Unit` | Decided |
+| D15c | The library offers some persistence of the basis, with configurable trust | Decided in principle; design proposed below |
+| D15d | No internal FS Ryan dependencies; the project builds from public repositories only | Decided |
+| D16 | FS Ryan's self-hosted endpoint is internal only | Decided |
+| D17 | Header names are chosen by the consumer in configuration | Decided |
+| D18 | A consumer-injected `suspend` function returning an ISO-8601 string can act as a time source | Decided |
+| D19 | The function-backed source lives in the primary module, since it needs no HTTP. The HTTP module is then a Ktor-based way of producing that string | Proposed |
+| D20 | The flow's type is `StateFlow<TimeBasis?>`, with `null` meaning "never synced" | Proposed |
+| D21 | `TimeBasis` also carries the error bound of the sample it came from, and whether it was restored from persistence | Proposed |
+| D21a | Because `sync()` returns nothing, failures need their own channel. A second `StateFlow` reports sync status: idle, in progress, or failed with a typed reason | Proposed |
+| D21b | `sync()` launches on a coroutine scope supplied at construction. A call made while a sync is in flight does not start a second one | Proposed |
+| D21c | Source ID is a string the consumer assigns to each injected source. Source type is a fixed set: SNTP, HTTP, TrustedTime, custom function | Proposed |
+| D22 | The server sends one time header. The client assumes the server stamped it at the midpoint of the round trip | Proposed |
+| D23 | The header-name configuration has a sensible default that the consumer can override, and the same configuration object is passed to both client and server | Proposed |
+| D24 | ISO-8601 strings must carry a UTC designator or offset. The server module always writes fractional seconds | Proposed |
+| D25 | The base interface for injected sources is named `TimeBasisSource`. This avoids `TimeSource`, which already exists in the standard library as `kotlin.time.TimeSource` with a different meaning | Proposed |
+| D26 | The library ships no default HTTP endpoint. Cloudflare's `/cdn-cgi/trace` appears in the README as an example | Proposed |
+| D27 | The server route also sets `Cache-Control: no-store`, and the docs cover the `Access-Control-Expose-Headers` setting browsers need to read a custom header cross-origin | Proposed |
+| D28 | The server API is an extension on Ktor's `Route`, so placing it inside or outside `authenticate { }` is the caller's choice. The caller's `HttpClient` carries any credentials | Proposed |
+| D29 | TrustedTime backing ships as a separate artifact | Proposed |
+| D30 | Java NTP libraries (such as Apache Commons Net) are a reference, not a dependency | Proposed |
+| D31 | Adopt TIDAL's selection logic: shortest round trip per server, then median offset across servers | Proposed |
+| D32 | Add what TIDAL lacks: an origin-timestamp check on replies, typed errors, and cancellation that propagates | Proposed |
+| D33 | Periodic sync waits until after v1 | Proposed |
+| D33a | Persistence goes through a small storage interface the consumer implements or picks, so the primary module gains no storage dependency | Proposed |
+| D33b | Trust in a persisted basis is one of three configured levels, described under "Persistence and trust" | Proposed |
+| D33c | On browser targets, the basis is shared across pages of the same origin | Decided |
+| D33d | Browser sharing uses `performance.timeOrigin + performance.now()` as uptime, `localStorage` for storage, cross-tab propagation, and a wall-clock consistency check for validity | Proposed, pending Q5d |
+| D34 | Root package `com.fsryan.util.timebasis` | Proposed |
+
+### Sync record and conversions
+
+Each successful sync produces a new time basis: the synchronized time, the uptime reading and the system clock reading, all taken at the same moment, plus the source ID and type. It replaces the previous basis in the `StateFlow`.
+
+A `StateFlow` delivers its current value to every new collector and may skip intermediate values for a slow collector. Both behaviours suit a "latest basis" state. Two syncs never produce equal values, because the uptime reading differs, so every sync is published.
+
+| API | Computation | Affected by wall-clock changes |
+|---|---|---|
+| Current synced time | synced time + (uptime now − uptime at sync) | No |
+| Uptime reading → synced time | synced time + (given uptime − uptime at sync) | No |
+| System clock time → synced time (last resort) | given time + (synced time − system time at sync) | **Yes** |
+
+The system clock conversion is correct only if the wall clock did not change between the moment the given time was captured and the sync. The library cannot detect such a change. The system clock time stored on `TimeBasis` carries the same warning: it is a snapshot of a clock that can change at any time.
+
+### When a stored uptime reading stays usable
+
+An uptime reading only means something relative to the same uptime counter. Whether a reading stored before process death can still be converted depends on the platform:
+
+| Platform | Survives process death | Survives reboot | How to tell |
+|---|---|---|---|
+| Android | Yes | No | Boot count |
+| iOS | Yes | No | Boot session identifier |
+| JVM | No; `System.nanoTime()` has an arbitrary origin per process | No | Not applicable |
+| Browser | Across pages of one browser session: expected yes, using `performance.timeOrigin + performance.now()`; to verify. Across a browser restart: no | No | Consistency check against the wall clock |
+
+So on JVM the system clock conversion is the only option after process death. On Android and iOS it is needed only after a reboot. In a browser it should be needed only after the browser itself restarts. The library should expose a boot identifier where one exists, so an application can store it with each cached event and know which conversion to use.
+
+### Persistence and trust
+
+A persisted basis lets the library report synchronized time immediately after a restart, before any network sync. How it can be restored also depends on the platform:
+
+- **Same boot, uptime still valid (Android, iOS):** the persisted basis is as good as when it was taken, apart from clock drift since the sync.
+- **Otherwise:** the only way to re-anchor is through the wall clock, by comparing the current system time with the system time stored on the basis. That is exactly as reliable as the wall clock.
+
+Proposed trust levels, chosen in configuration:
+
+| Level | Behaviour |
+|---|---|
+| None | Nothing is restored. The basis is absent until a network sync succeeds |
+| Same boot only | Restore only when the stored uptime is provably on the same counter as the current one: a matching boot identifier on Android and iOS, the consistency check in a browser. On JVM this never restores |
+| Wall clock allowed | As above; otherwise re-anchor through the wall clock |
+
+Further proposed controls:
+
+- A maximum age, after which a persisted basis is discarded whatever the level.
+- A restored basis is marked as restored, so the application can tell it from a fresh sync.
+- A network sync always replaces a restored basis.
+
+### Browser: sharing a basis across pages
+
+In a browser every page load is a new "process", so without persistence each page would start unsynced and have to hit the time endpoint again. Sharing one basis across all pages of the same origin is therefore a requirement on the browser targets, not an optional extra.
+
+**Shared uptime.** `performance.now()` alone restarts at zero on each page. Adding `performance.timeOrigin` puts the reading on a timeline that is meant to be common to pages in the same browser session and unaffected by later wall-clock changes. A basis recorded on one page can then be applied on another. This rests on browser behaviour that must be verified in Chrome, Firefox and Safari before it is relied on (Q5d).
+
+**Storage.** The basis is written to `localStorage`, which is shared by all tabs and pages of one origin. Storage can be unavailable or throw (private browsing, blocked storage), in which case the page simply syncs for itself.
+
+**Propagation.** When one tab syncs, other open tabs of the origin should pick up the new basis without their own network call, through the `storage` event or a `BroadcastChannel`. Their `StateFlow` then emits as for any sync.
+
+**Validity check.** A browser has no boot identifier, so a stored basis is validated by consistency instead. Elapsed time since the sync is measured twice, once on the shared uptime and once on the wall clock. If the two agree within a tolerance, the stored uptime is still on the same timeline and the basis is restored as fully trusted. If they disagree, the browser restarted, the device slept in a way the uptime did not count, or the wall clock changed; the library cannot tell which, so the basis is discarded (or re-anchored through the wall clock if the trust level allows it) and a fresh sync is requested.
+
+A basis restored this way is not marked as a wall-clock restore, because the wall clock was only used to confirm the uptime, not to compute the time.
+
+### Function-backed source
+
+The consumer supplies `suspend () -> String`. For each sample the library:
+
+1. Reads uptime.
+2. Calls the function.
+3. Reads uptime again.
+4. Parses the string as an ISO-8601 instant.
+5. Treats that instant as the time at the midpoint of the two uptime readings. Half the elapsed time is the error bound.
+
+Several samples are taken and the one with the shortest elapsed time is kept.
+
+Guidance to document for consumers:
+
+- The function should do one request and nothing else. Retries, token refreshes or other work inside it widen the error bound.
+- A string without fractional seconds parses successfully but only has whole-second resolution. The library cannot tell a truncated value from one that is exactly on the second.
+
+### Uptime source per platform
+
+| Platform | Clock | Note |
+|---|---|---|
+| Android | `SystemClock.elapsedRealtimeNanos()` | Keeps counting during device sleep |
+| JVM | `System.nanoTime()` | Behaviour across system sleep depends on the OS; to document |
+| iOS | `clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)` | Expected to keep counting during sleep; to verify on a device |
+| Browser (JS, WasmJs) | `performance.timeOrigin + performance.now()` | Chosen so readings are comparable across pages; see "Browser: sharing a basis across pages". Browsers may coarsen the resolution, and behaviour across sleep varies; to verify |
+
+### Typical source order
+
+The application chooses the order by injection. These are the expected setups:
+
+| Platform | 1st | 2nd | 3rd |
+|---|---|---|---|
+| Android | TrustedTime | SNTP over UDP | HTTP |
+| JVM | SNTP over UDP | HTTP | |
+| iOS | SNTP over UDP | HTTP | |
+| Browser | HTTP | | |
+
+### SNTP response validation
+
+A reply is rejected when any of these holds:
+
+- Mode is not "server"
+- Leap indicator says the server clock is unsynchronized
+- Stratum is 0 (kiss-of-death) or 16 and above
+- The originate timestamp does not match the transmit timestamp we sent
+- Root delay or root dispersion exceeds the configured limit
+
+Timestamps are parsed with era handling, so the 2036 rollover of the 32-bit seconds field is covered.
+
+## 5. Tasks
+
+### Phase 0: Project setup
+
+- [x] Create the repository with the Apache 2.0 `LICENSE` and a README stub
+- [x] Gradle KMP build with a version catalogue, on current Kotlin and Ktor
+- [x] Create the six modules from section 3 with their targets; confirm each compiles empty
+- [x] Restrict Gradle repositories to public ones (Maven Central, Google, Gradle Plugin Portal), for both dependencies and plugins
+- [ ] CI that builds and tests all targets (iOS needs a macOS runner), on a clean machine with no private repository credentials
+
+### Phase 1: `kmp-time-basis` common core
+
+- [ ] Base source interface and a fake for tests
+- [ ] Uptime source interface and a fake for tests
+- [ ] Function-backed source: sampling, ISO-8601 parsing, midpoint and error bound
+- [ ] NTP packet encode and decode, including era-aware timestamps
+- [ ] Response validation rules from section 4
+- [ ] Offset and round-trip maths from the four timestamps
+- [ ] Sample selection: shortest round trip per server, median across servers
+- [ ] Sync orchestration over the injected, ordered source list, with typed failures
+- [ ] `TimeBasis` type holding synced time, uptime, system clock time, source ID and source type
+- [ ] Not-synced exception, thrown by every read before the first sync
+- [ ] `StateFlow<TimeBasis?>`, `null` until the first sync, as the single store of the basis
+- [ ] Non-suspending `sync()` returning `Unit`, launched on the supplied scope, with in-flight calls coalesced
+- [ ] Sync status reporting for failures
+- [ ] Synchronous conversion from an uptime reading
+- [ ] Synchronous last-resort conversion from a system clock time, with its warning in the API documentation
+- [ ] `kotlin.time.Clock` implementation
+- [ ] Boot identifier abstraction, with a fake for tests
+- [ ] Storage interface, and restore logic for the three trust levels and maximum age
+- [ ] Unit tests for all of the above, with no network
+
+### Phase 2: SNTP over UDP on JVM and Android
+
+- [ ] Shared UDP source using `DatagramSocket`, off the caller's thread, with timeouts
+- [ ] IPv4 and IPv6 resolution
+- [ ] Uptime sources for JVM and Android
+- [ ] Android boot identifier and a default storage implementation
+- [ ] Integration test against public NTP servers
+
+### Phase 3: `kmp-time-basis-http`
+
+- [ ] HTTP source taking a caller-supplied `HttpClient`
+- [ ] Hooks for building the request and for extracting the time string from the response
+- [ ] Tests with Ktor's mock engine
+
+### Phase 4: Ktor protocol, server and client
+
+- [ ] `kmp-time-basis-ktor-protocol`: configuration type with the header name, and the ISO-8601 format
+- [ ] `kmp-time-basis-ktor-server`: `Route` extension installing the `HEAD` route with a configurable path and header name
+- [ ] `Cache-Control: no-store` on the response
+- [ ] Server tests: route outside authentication, and inside `authenticate { }`
+- [ ] `kmp-time-basis-ktor-client`: source configured from the same configuration object
+- [ ] End-to-end test: client module against server module, with default and custom header names
+- [ ] Document the CORS configuration a browser client needs
+
+### Phase 5: Browser targets
+
+- [ ] Verify across Chrome, Firefox and Safari that `performance.timeOrigin + performance.now()` is consistent between pages and unaffected by wall-clock changes
+- [ ] JS and WasmJs uptime source on `performance.timeOrigin + performance.now()`
+- [ ] `localStorage`-backed storage, tolerant of storage being unavailable
+- [ ] Consistency check for restoring a stored basis, with a configurable tolerance
+- [ ] Cross-tab propagation of a new basis
+- [ ] Browser tests: second page reuses the basis with no network call; basis discarded after a simulated wall-clock change
+- [ ] Browser tests of the HTTP source, including a cross-origin request
+
+### Phase 6: iOS
+
+- [ ] Decide the UDP implementation: Ktor `ktor-network`, Network.framework, or POSIX sockets
+- [ ] UDP source, non-blocking and cancellable
+- [ ] Uptime source
+- [ ] Boot session identifier and a default storage implementation
+- [ ] Simulator tests, plus one run on a physical device
+
+### Phase 7: `kmp-time-basis-android-trustedtime`
+
+- [ ] Confirm the current TrustedTime API against Google's documentation
+- [ ] Source that fails over when Play services is absent, outdated, or has no signal
+- [ ] Tests for each fail-over case
+
+### Phase 8: Release
+
+- [ ] Sample app covering all targets, plus a sample Ktor server
+- [ ] README: usage, source ordering, accuracy expectations, server setup, Cloudflare trace example
+- [ ] Manual test: change the device clock after sync and confirm the reported time does not move
+- [ ] Publish to Maven Central
+
+## 6. Open questions and items to verify
+
+| # | Item | Needed for |
+|---|---|---|
+| Q1 | Confirm the proposed module names and the root package | Phase 0 |
+| Q2 | Confirm the type names `TimeBasis` and `TimeBasisSource` | Phase 1 |
+| Q3 | Minimum Android API level and iOS version | Phase 0 |
+| Q4 | Should the server module target JVM only, or also Ktor server's native targets? | Phase 0 |
+| Q5 | How should sync failures be reported, given `sync()` returns `Unit`: a status `StateFlow` (D21a), or something else? | Phase 1 |
+| Q5a | Confirm the three trust levels and the maximum-age control for persistence | Phase 1 |
+| Q5b | Should the library ship default storage implementations per platform, or only the interface? | Phase 1 |
+| Q5c | How to obtain a boot session identifier on iOS from Kotlin/Native. Unverified | Phase 6 |
+| Q5d | Is `performance.timeOrigin + performance.now()` a shared, wall-clock-independent timeline across same-origin pages in Chrome, Firefox and Safari, including after device sleep? Unverified | D33d, Phase 5 |
+| Q5e | Tolerance for the browser consistency check, and whether it is configurable | Phase 5 |
+| Q6 | Should the `Clock.now()` path throw the same exception as the other APIs, given that `kotlin.time.Clock` callers rarely expect a throw? | Phase 1 |
+| Q7 | Does Ktor's `ktor-network` currently support UDP on the iOS targets? Unverified | Phase 6 |
+| Q8 | Behaviour of each uptime source across device sleep, confirmed on real hardware | D2 |
+| Q9 | Does Cloudflare's `/cdn-cgi/trace` allow cross-origin reads from a browser? Unverified; only affects the README example | D26 |
+| Q10 | TIDAL networktime's licence. Unverified; only relevant if any code were ever copied | D6 |
