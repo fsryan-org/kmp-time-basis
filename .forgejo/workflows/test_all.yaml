@@ -1,0 +1,22 @@
+name: test_all
+on:
+  push:
+    branches:
+      - main
+jobs:
+  build:
+    runs-on: macos
+    steps:
+      - name: checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check public API dumps
+        run: ./gradlew --no-daemon --console=plain --stacktrace checkKotlinAbi
+      - name: Check generated documentation
+        run: ./gradlew --no-daemon --console=plain --stacktrace --continue dokkaGenerateModuleHtml
+      - name: Check static analysis
+        run: ./gradlew --no-daemon --console=plain --stacktrace --continue detekt
+      # assemble is here because no test task compiles the Android main source sets.
+      - name: Run All Tests
+        run: ./gradlew --no-daemon --console=plain --stacktrace clean assemble koverHtmlReport jsBrowserTest wasmJsBrowserTest iosSimulatorArm64Test
