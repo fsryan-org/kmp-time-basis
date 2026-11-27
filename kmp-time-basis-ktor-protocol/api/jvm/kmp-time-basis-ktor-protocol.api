@@ -1,0 +1,18 @@
+public abstract interface class com/fsryan/util/timebasis/ktor/protocol/FSTimeBasisProtocol {
+	public static final field Companion Lcom/fsryan/util/timebasis/ktor/protocol/FSTimeBasisProtocol$Companion;
+	public static final field DEFAULT_HEADER_NAME Ljava/lang/String;
+	public abstract fun format (Lkotlin/time/Instant;)Ljava/lang/String;
+	public abstract fun getHeaderName ()Ljava/lang/String;
+	public abstract fun parse (Ljava/lang/String;)Lkotlin/time/Instant;
+}
+
+public final class com/fsryan/util/timebasis/ktor/protocol/FSTimeBasisProtocol$Companion {
+	public static final field DEFAULT_HEADER_NAME Ljava/lang/String;
+}
+
+public final class com/fsryan/util/timebasis/ktor/protocol/FSTimeBasisProtocolFactory {
+	public static final fun create ()Lcom/fsryan/util/timebasis/ktor/protocol/FSTimeBasisProtocol;
+	public static final fun create (Ljava/lang/String;)Lcom/fsryan/util/timebasis/ktor/protocol/FSTimeBasisProtocol;
+	public static synthetic fun create$default (Ljava/lang/String;ILjava/lang/Object;)Lcom/fsryan/util/timebasis/ktor/protocol/FSTimeBasisProtocol;
+}
+

@@ -6,11 +6,16 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
-    // this is necessary to avoid the plugins to be loaded multiple times
-    // in each subproject's classloader
+    // this is necessary to avoid the plugins to be loaded multiple times in each subproject's classloader
     alias(libs.plugins.android.multiplatform.library) apply false
+    alias(libs.plugins.androidApplication) apply false
+    alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.detekt) apply false
     alias(libs.plugins.dokka)
+    // The kobweb plugin puts KSP on the root classpath, so KSP must be declared here too.
+    alias(libs.plugins.google.ksp) apply false
+    alias(libs.plugins.jetbrainsCompose) apply false
+    alias(libs.plugins.kobweb.application) apply false
     alias(libs.plugins.kotlinMultiplatform) apply false
     alias(libs.plugins.kover) apply false
 }
@@ -24,6 +29,11 @@ configureDokka()
 
 subprojects {
     configureVersion()
+    // The sample apps for testing by hand, and the server they sync with: not published, so none of the rest applies.
+    if (name in setOf("androidApp", "app", "appServer", "appShared", "demoSite")) {
+        return@subprojects
+    }
+
     configureAbiValidation()
     configureDetekt()
     configureMavenPublishing()
@@ -31,10 +41,9 @@ subprojects {
 }
 
 /**
- * Derives the version from git history, so no file holds a version to bump:
- * exactly the newest reachable `v*` tag's version on the tagged commit
- * (`v1.2.3` gives `1.2.3`), with `-build.N` added for N later commits, and
- * `0.0.1` when there is no `v*` tag (or no git repository).
+ * Derives the version from git history, so no file holds a version to bump: exactly the newest reachable `v*` tag's
+ * version on the tagged commit (`v1.2.3` gives `1.2.3`), with `-build.N` added for N later commits, and `0.0.1` when
+ * there is no `v*` tag (or no git repository).
  */
 fun determineDefaultVersion(): String {
     val described = providers.exec {
@@ -54,10 +63,9 @@ fun Project.configureVersion() {
 }
 
 /**
- * Dumps the public ABI of every published module, klib targets included, into
- * the module's `api/` directory. A change to public API must commit the
- * regenerated dump (`./gradlew updateKotlinAbi`), and `checkKotlinAbi` fails
- * until it does.
+ * Dumps the public ABI of every published module, klib targets included, into the module's `api/` directory. A change
+ * to public API must commit the regenerated dump (`./gradlew updateKotlinAbi`), and `checkKotlinAbi` fails until it
+ * does.
  */
 @OptIn(ExperimentalAbiValidation::class)
 fun Project.configureAbiValidation() {
@@ -76,8 +84,8 @@ fun Project.configureAbiValidation() {
 
 fun Project.configureDetekt() {
     apply(plugin = "io.gitlab.arturbosch.detekt")
-    // detekt 1.23 is compiled against Kotlin 2.0.21 and refuses to run with the
-    // project's Kotlin version on its classpath.
+    // detekt 1.23 is compiled against Kotlin 2.0.21 and refuses to run with the project's Kotlin version on its
+    // classpath.
     configurations.matching { it.name == "detekt" }.configureEach {
         resolutionStrategy.eachDependency {
             if (requested.group == "org.jetbrains.kotlin") {
@@ -88,8 +96,8 @@ fun Project.configureDetekt() {
     configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
         buildUponDefaultConfig = true
         config.setFrom(rootProject.file("config/detekt/detekt.yml"))
-        // Only the main source sets are published: src/<sourceSet>Main/kotlin in a
-        // multiplatform module, src/main/kotlin in a JVM one (the Ktor server).
+        // Only the main source sets are published: src/<sourceSet>Main/kotlin in a multiplatform module,
+        // src/main/kotlin in a JVM one (the Ktor server).
         source.setFrom(
             provider {
                 file("src").listFiles { dir -> dir.isDirectory && (dir.name == "main" || dir.name.endsWith("Main")) }
@@ -142,9 +150,8 @@ fun Project.configureMavenPublishing() {
 }
 
 /**
- * Signing is double-gated, so local and test-only builds never need a keyring:
- * it must be requested with `-Pcom.fsryan.signArtifacts=true`, and the three
- * `signing.*` properties must exist.
+ * Signing is double-gated, so local and test-only builds never need a keyring: it must be requested with
+ * `-Pcom.fsryan.signArtifacts=true`, and the three `signing.*` properties must exist.
  */
 fun Project.canSignArtifacts(): Boolean {
     if (!hasProperty("com.fsryan.signArtifacts")) {

@@ -9,3 +9,26 @@ comments:
     active: true
   KDocReferencesNonPublicProperty:
     active: true
+
+# The rules below are switched off or loosened because they contradict how this code is written on purpose.
+complexity:
+  # Factories take their options as parameters with defaults; only the required ones count.
+  LongParameterList:
+    functionThreshold: 7
+    constructorThreshold: 10
+    ignoreDefaultParameters: true
+  TooManyFunctions:
+    thresholdInClasses: 15
+
+exceptions:
+  # A failing source or store must never take the clock down, so their calls catch Throwable (and rethrow
+  # CancellationException first).
+  TooGenericExceptionCaught:
+    active: false
+
+style:
+  # Guard clauses return early, and every catch that rethrows cancellation is a throw.
+  ReturnCount:
+    active: false
+  ThrowsCount:
+    active: false

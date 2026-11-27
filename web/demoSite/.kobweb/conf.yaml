@@ -1,0 +1,15 @@
+site:
+  title: "kmp-time-basis demo"
+
+server:
+  files:
+    dev:
+      contentRoot: "build/processedResources/js/main/public"
+      script: "build/kotlin-webpack/js/developmentExecutable/demosite.js"
+      api: "build/libs/demosite.jar"
+    prod:
+      script: "build/kotlin-webpack/js/productionExecutable/demosite.js"
+      siteRoot: ".kobweb/site"
+
+  # 8080 is the WasmJs sample's development server, and 8090 the sample time server.
+  port: 8082

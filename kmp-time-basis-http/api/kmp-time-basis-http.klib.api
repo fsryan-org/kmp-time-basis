@@ -1,0 +1,9 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.fsryan.util:kmp-time-basis-http>
+final fun (com.fsryan.util.timebasis/FSTimeBasisSource.Companion).com.fsryan.util.timebasis.http/http(kotlin/String, io.ktor.client/HttpClient, kotlin/Int = ..., kotlin.time/Duration = ..., kotlin/Function1<io.ktor.client.request/HttpRequestBuilder, kotlin/Unit>, kotlin.coroutines/SuspendFunction1<io.ktor.client.statement/HttpResponse, kotlin.time/Instant>): com.fsryan.util.timebasis/FSTimeBasisSource // com.fsryan.util.timebasis.http/http|http@com.fsryan.util.timebasis.FSTimeBasisSource.Companion(kotlin.String;io.ktor.client.HttpClient;kotlin.Int;kotlin.time.Duration;kotlin.Function1<io.ktor.client.request.HttpRequestBuilder,kotlin.Unit>;kotlin.coroutines.SuspendFunction1<io.ktor.client.statement.HttpResponse,kotlin.time.Instant>){}[0]

@@ -2,6 +2,7 @@
 
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
     alias(libs.plugins.android.multiplatform.library)
@@ -13,6 +14,13 @@ plugins {
 }
 
 group = "com.fsryan.util"
+
+dokka {
+    // The @sample functions are compiled with the tests. One source set only: Dokka rejects a shared sample root.
+    dokkaSourceSets.named("commonMain") {
+        samples.from("src/commonTest/kotlin/com/fsryan/util/timebasis/samples")
+    }
+}
 
 kotlin {
     jvmToolchain(21)
@@ -61,12 +69,31 @@ kotlin {
         binaries.library()
     }
 
+    // On top of the default hierarchy: "udp" holds the SNTP-over-UDP source for the targets that can open a UDP socket
+    // (every target but the browser ones), and "jvmAndAndroid" holds the java.net transport those two share.
+    applyDefaultHierarchyTemplate {
+        common {
+            group("udp") {
+                group("jvmAndAndroid") {
+                    withJvm()
+                    withCompilations { it.platformType == KotlinPlatformType.androidJvm }
+                }
+                group("ios")
+            }
+        }
+    }
+
     sourceSets {
         commonMain.dependencies {
             api(libs.kotlinx.coroutines.core)
         }
+        androidMain.dependencies {
+            api(libs.androidx.startup.runtime)
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.turbine)
         }
     }
 }

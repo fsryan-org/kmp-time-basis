@@ -22,12 +22,18 @@ kotlin {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_21)
         }
+        withHostTest {}
     }
 
     sourceSets {
         androidMain.dependencies {
             api(projects.kmpTimeBasis)
+            api(libs.androidx.startup.runtime)
             implementation(libs.google.play.services.time)
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }

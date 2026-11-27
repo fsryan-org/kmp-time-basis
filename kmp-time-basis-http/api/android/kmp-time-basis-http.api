@@ -1,0 +1,5 @@
+public final class com/fsryan/util/timebasis/http/FSTimeBasisHttpSourceKt {
+	public static final fun http-TUY-ock (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lio/ktor/client/HttpClient;IJLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static synthetic fun http-TUY-ock$default (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lio/ktor/client/HttpClient;IJLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+}
+

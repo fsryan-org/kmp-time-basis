@@ -1,0 +1,22 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.fsryan.util:kmp-time-basis-ktor-protocol>
+abstract interface com.fsryan.util.timebasis.ktor.protocol/FSTimeBasisProtocol { // com.fsryan.util.timebasis.ktor.protocol/FSTimeBasisProtocol|null[0]
+    abstract val headerName // com.fsryan.util.timebasis.ktor.protocol/FSTimeBasisProtocol.headerName|{}headerName[0]
+        abstract fun <get-headerName>(): kotlin/String // com.fsryan.util.timebasis.ktor.protocol/FSTimeBasisProtocol.headerName.<get-headerName>|<get-headerName>(){}[0]
+
+    abstract fun format(kotlin.time/Instant): kotlin/String // com.fsryan.util.timebasis.ktor.protocol/FSTimeBasisProtocol.format|format(kotlin.time.Instant){}[0]
+    abstract fun parse(kotlin/String): kotlin.time/Instant // com.fsryan.util.timebasis.ktor.protocol/FSTimeBasisProtocol.parse|parse(kotlin.String){}[0]
+
+    final object Companion { // com.fsryan.util.timebasis.ktor.protocol/FSTimeBasisProtocol.Companion|null[0]
+        final const val DEFAULT_HEADER_NAME // com.fsryan.util.timebasis.ktor.protocol/FSTimeBasisProtocol.Companion.DEFAULT_HEADER_NAME|{}DEFAULT_HEADER_NAME[0]
+            final fun <get-DEFAULT_HEADER_NAME>(): kotlin/String // com.fsryan.util.timebasis.ktor.protocol/FSTimeBasisProtocol.Companion.DEFAULT_HEADER_NAME.<get-DEFAULT_HEADER_NAME>|<get-DEFAULT_HEADER_NAME>(){}[0]
+    }
+}
+
+final fun com.fsryan.util.timebasis.ktor.protocol/FSTimeBasisProtocol(kotlin/String = ...): com.fsryan.util.timebasis.ktor.protocol/FSTimeBasisProtocol // com.fsryan.util.timebasis.ktor.protocol/FSTimeBasisProtocol|FSTimeBasisProtocol(kotlin.String){}[0]

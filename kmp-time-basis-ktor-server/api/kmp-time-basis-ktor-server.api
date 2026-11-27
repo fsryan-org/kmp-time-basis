@@ -1,0 +1,8 @@
+public final class com/fsryan/util/timebasis/ktor/server/FSTimeBasisRoutes {
+	public static final fun fsTimeBasisRoute (Lio/ktor/server/routing/Route;)Lio/ktor/server/routing/Route;
+	public static final fun fsTimeBasisRoute (Lio/ktor/server/routing/Route;Ljava/lang/String;)Lio/ktor/server/routing/Route;
+	public static final fun fsTimeBasisRoute (Lio/ktor/server/routing/Route;Ljava/lang/String;Lcom/fsryan/util/timebasis/ktor/protocol/FSTimeBasisProtocol;)Lio/ktor/server/routing/Route;
+	public static final fun fsTimeBasisRoute (Lio/ktor/server/routing/Route;Ljava/lang/String;Lcom/fsryan/util/timebasis/ktor/protocol/FSTimeBasisProtocol;Lkotlin/time/Clock;)Lio/ktor/server/routing/Route;
+	public static synthetic fun fsTimeBasisRoute$default (Lio/ktor/server/routing/Route;Ljava/lang/String;Lcom/fsryan/util/timebasis/ktor/protocol/FSTimeBasisProtocol;Lkotlin/time/Clock;ILjava/lang/Object;)Lio/ktor/server/routing/Route;
+}
+

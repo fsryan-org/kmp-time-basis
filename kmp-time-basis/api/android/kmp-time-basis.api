@@ -1,0 +1,272 @@
+public abstract interface class com/fsryan/util/timebasis/FSTimeBasis {
+	public static final field Companion Lcom/fsryan/util/timebasis/FSTimeBasis$Companion;
+	public abstract fun getErrorBound-UwyO8pc ()J
+	public abstract fun getOrigin ()Lcom/fsryan/util/timebasis/FSTimeBasisOrigin;
+	public abstract fun getSourceId ()Ljava/lang/String;
+	public abstract fun getSourceType ()Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;
+	public abstract fun getSyncedTime ()Lkotlin/time/Instant;
+	public abstract fun getSystemTimeAtSync ()Lkotlin/time/Instant;
+	public abstract fun getUptimeAtSync-UwyO8pc ()J
+	public abstract fun timeAtSystemTime (Lkotlin/time/Instant;)Lkotlin/time/Instant;
+	public abstract fun timeAtUptime-LRDsOJo (J)Lkotlin/time/Instant;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasis$Companion {
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisAndroidStartupInitializer : androidx/startup/Initializer {
+	public fun <init> ()V
+	public fun create (Landroid/content/Context;)Landroid/content/Context;
+	public synthetic fun create (Landroid/content/Context;)Ljava/lang/Object;
+	public fun dependencies ()Ljava/util/List;
+}
+
+public abstract interface class com/fsryan/util/timebasis/FSTimeBasisBlockingFetch {
+	public abstract fun fetch ()Lkotlin/time/Instant;
+}
+
+public abstract interface class com/fsryan/util/timebasis/FSTimeBasisBlockingStorage {
+	public abstract fun clear ()V
+	public abstract fun read ()Ljava/lang/String;
+	public abstract fun write (Ljava/lang/String;)V
+}
+
+public abstract interface class com/fsryan/util/timebasis/FSTimeBasisBootIdentifierSource {
+	public static final field Companion Lcom/fsryan/util/timebasis/FSTimeBasisBootIdentifierSource$Companion;
+	public abstract fun bootIdentifier ()Ljava/lang/String;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisBootIdentifierSource$Companion {
+	public final fun none ()Lcom/fsryan/util/timebasis/FSTimeBasisBootIdentifierSource;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisBootIdentifierSourceAndroidKt {
+	public static final fun system (Lcom/fsryan/util/timebasis/FSTimeBasisBootIdentifierSource$Companion;)Lcom/fsryan/util/timebasis/FSTimeBasisBootIdentifierSource;
+}
+
+public abstract interface class com/fsryan/util/timebasis/FSTimeBasisClock : kotlin/time/Clock {
+	public abstract fun dispose ()V
+	public abstract fun getBasis ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getSyncStatus ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun now ()Lkotlin/time/Instant;
+	public abstract fun sync ()V
+	public abstract fun timeAtSystemTime (Lkotlin/time/Instant;)Lkotlin/time/Instant;
+	public abstract fun timeAtUptime-LRDsOJo (J)Lkotlin/time/Instant;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisClockFactory {
+	public static final fun create (Ljava/util/List;)Lcom/fsryan/util/timebasis/FSTimeBasisClock;
+	public static final fun create (Ljava/util/List;Lcom/fsryan/util/timebasis/FSTimeBasisPersistence;)Lcom/fsryan/util/timebasis/FSTimeBasisClock;
+	public static final fun create (Ljava/util/List;Lcom/fsryan/util/timebasis/FSTimeBasisPersistence;Lcom/fsryan/util/timebasis/FSTimeBasisUptimeSource;)Lcom/fsryan/util/timebasis/FSTimeBasisClock;
+	public static final fun create (Ljava/util/List;Lcom/fsryan/util/timebasis/FSTimeBasisPersistence;Lcom/fsryan/util/timebasis/FSTimeBasisUptimeSource;Lkotlin/time/Clock;)Lcom/fsryan/util/timebasis/FSTimeBasisClock;
+	public static synthetic fun create$default (Ljava/util/List;Lcom/fsryan/util/timebasis/FSTimeBasisPersistence;Lcom/fsryan/util/timebasis/FSTimeBasisUptimeSource;Lkotlin/time/Clock;ILjava/lang/Object;)Lcom/fsryan/util/timebasis/FSTimeBasisClock;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisFunctionSourceKt {
+	public static final fun function-myKFqkg (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;IJLkotlin/jvm/functions/Function1;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static synthetic fun function-myKFqkg$default (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;IJLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+}
+
+public abstract interface class com/fsryan/util/timebasis/FSTimeBasisListener {
+	public abstract fun onBasisChanged (Lcom/fsryan/util/timebasis/FSTimeBasis;)V
+}
+
+public abstract interface class com/fsryan/util/timebasis/FSTimeBasisListenerRegistration {
+	public abstract fun remove ()V
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisNotSyncedException : java/lang/IllegalStateException {
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisOrigin : java/lang/Enum {
+	public static final field RestoredOnSameUptime Lcom/fsryan/util/timebasis/FSTimeBasisOrigin;
+	public static final field RestoredThroughWallClock Lcom/fsryan/util/timebasis/FSTimeBasisOrigin;
+	public static final field Synced Lcom/fsryan/util/timebasis/FSTimeBasisOrigin;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/fsryan/util/timebasis/FSTimeBasisOrigin;
+	public static fun values ()[Lcom/fsryan/util/timebasis/FSTimeBasisOrigin;
+}
+
+public abstract interface class com/fsryan/util/timebasis/FSTimeBasisPersistence {
+	public static final field Companion Lcom/fsryan/util/timebasis/FSTimeBasisPersistence$Companion;
+	public abstract fun getBootIdentifierSource ()Lcom/fsryan/util/timebasis/FSTimeBasisBootIdentifierSource;
+	public abstract fun getMaxAge-UwyO8pc ()J
+	public abstract fun getStorage ()Lcom/fsryan/util/timebasis/FSTimeBasisStorage;
+	public abstract fun getTrust ()Lcom/fsryan/util/timebasis/FSTimeBasisPersistenceTrust;
+	public abstract fun getUptimeConsistencyTolerance-FghU774 ()Lkotlin/time/Duration;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisPersistence$Companion {
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisPersistenceAndroidKt {
+	public static final fun system-Kb2lGIo (Lcom/fsryan/util/timebasis/FSTimeBasisPersistence$Companion;Lcom/fsryan/util/timebasis/FSTimeBasisPersistenceTrust;JLjava/lang/String;Lkotlin/time/Duration;)Lcom/fsryan/util/timebasis/FSTimeBasisPersistence;
+	public static synthetic fun system-Kb2lGIo$default (Lcom/fsryan/util/timebasis/FSTimeBasisPersistence$Companion;Lcom/fsryan/util/timebasis/FSTimeBasisPersistenceTrust;JLjava/lang/String;Lkotlin/time/Duration;ILjava/lang/Object;)Lcom/fsryan/util/timebasis/FSTimeBasisPersistence;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisPersistenceKt {
+	public static final fun FSTimeBasisPersistence-Kb2lGIo (Lcom/fsryan/util/timebasis/FSTimeBasisStorage;Lcom/fsryan/util/timebasis/FSTimeBasisPersistenceTrust;JLcom/fsryan/util/timebasis/FSTimeBasisBootIdentifierSource;Lkotlin/time/Duration;)Lcom/fsryan/util/timebasis/FSTimeBasisPersistence;
+	public static synthetic fun FSTimeBasisPersistence-Kb2lGIo$default (Lcom/fsryan/util/timebasis/FSTimeBasisStorage;Lcom/fsryan/util/timebasis/FSTimeBasisPersistenceTrust;JLcom/fsryan/util/timebasis/FSTimeBasisBootIdentifierSource;Lkotlin/time/Duration;ILjava/lang/Object;)Lcom/fsryan/util/timebasis/FSTimeBasisPersistence;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisPersistenceTrust : java/lang/Enum {
+	public static final field None Lcom/fsryan/util/timebasis/FSTimeBasisPersistenceTrust;
+	public static final field SameBootOnly Lcom/fsryan/util/timebasis/FSTimeBasisPersistenceTrust;
+	public static final field WallClockAllowed Lcom/fsryan/util/timebasis/FSTimeBasisPersistenceTrust;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/fsryan/util/timebasis/FSTimeBasisPersistenceTrust;
+	public static fun values ()[Lcom/fsryan/util/timebasis/FSTimeBasisPersistenceTrust;
+}
+
+public abstract interface class com/fsryan/util/timebasis/FSTimeBasisSample {
+	public abstract fun getErrorBound-UwyO8pc ()J
+	public abstract fun getTime ()Lkotlin/time/Instant;
+	public abstract fun getUptime-UwyO8pc ()J
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisSampleKt {
+	public static final fun FSTimeBasisSample-5qebJ5I (Lkotlin/time/Instant;JJ)Lcom/fsryan/util/timebasis/FSTimeBasisSample;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisSntpSourceKt {
+	public static final fun sntp-pVi1KV4 (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/util/List;Ljava/lang/String;IIJJJ)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static synthetic fun sntp-pVi1KV4$default (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/util/List;Ljava/lang/String;IIJJJILjava/lang/Object;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+}
+
+public abstract interface class com/fsryan/util/timebasis/FSTimeBasisSource {
+	public static final field Companion Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getType ()Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;
+	public abstract fun sample (Lcom/fsryan/util/timebasis/FSTimeBasisUptimeSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisSource$Companion {
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisSourceException : java/lang/Exception {
+	public fun <init> (Lcom/fsryan/util/timebasis/FSTimeBasisSyncFailureReason;Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Lcom/fsryan/util/timebasis/FSTimeBasisSyncFailureReason;Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getReason ()Lcom/fsryan/util/timebasis/FSTimeBasisSyncFailureReason;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisSourceType : java/lang/Enum {
+	public static final field Function Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;
+	public static final field Http Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;
+	public static final field Sntp Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;
+	public static final field TrustedTime Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;
+	public static fun values ()[Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;
+}
+
+public abstract interface class com/fsryan/util/timebasis/FSTimeBasisStorage {
+	public static final field Companion Lcom/fsryan/util/timebasis/FSTimeBasisStorage$Companion;
+	public static final field DEFAULT_KEY Ljava/lang/String;
+	public abstract fun clear (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getUpdates ()Lkotlinx/coroutines/flow/Flow;
+	public abstract fun read (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun write (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisStorage$Companion {
+	public static final field DEFAULT_KEY Ljava/lang/String;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisStorage$DefaultImpls {
+	public static fun getUpdates (Lcom/fsryan/util/timebasis/FSTimeBasisStorage;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisStorageAndroidKt {
+	public static final fun system (Lcom/fsryan/util/timebasis/FSTimeBasisStorage$Companion;Ljava/lang/String;)Lcom/fsryan/util/timebasis/FSTimeBasisStorage;
+	public static synthetic fun system$default (Lcom/fsryan/util/timebasis/FSTimeBasisStorage$Companion;Ljava/lang/String;ILjava/lang/Object;)Lcom/fsryan/util/timebasis/FSTimeBasisStorage;
+}
+
+public abstract interface class com/fsryan/util/timebasis/FSTimeBasisSyncFailure {
+	public abstract fun getCause ()Ljava/lang/Throwable;
+	public abstract fun getMessage ()Ljava/lang/String;
+	public abstract fun getReason ()Lcom/fsryan/util/timebasis/FSTimeBasisSyncFailureReason;
+	public abstract fun getSourceId ()Ljava/lang/String;
+	public abstract fun getSourceType ()Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisSyncFailureReason : java/lang/Enum {
+	public static final field InvalidResponse Lcom/fsryan/util/timebasis/FSTimeBasisSyncFailureReason;
+	public static final field Network Lcom/fsryan/util/timebasis/FSTimeBasisSyncFailureReason;
+	public static final field Timeout Lcom/fsryan/util/timebasis/FSTimeBasisSyncFailureReason;
+	public static final field Unavailable Lcom/fsryan/util/timebasis/FSTimeBasisSyncFailureReason;
+	public static final field Unknown Lcom/fsryan/util/timebasis/FSTimeBasisSyncFailureReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/fsryan/util/timebasis/FSTimeBasisSyncFailureReason;
+	public static fun values ()[Lcom/fsryan/util/timebasis/FSTimeBasisSyncFailureReason;
+}
+
+public abstract interface class com/fsryan/util/timebasis/FSTimeBasisSyncStatus {
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisSyncStatus$Failed : com/fsryan/util/timebasis/FSTimeBasisSyncStatus {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailures ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisSyncStatus$Idle : com/fsryan/util/timebasis/FSTimeBasisSyncStatus {
+	public static final field INSTANCE Lcom/fsryan/util/timebasis/FSTimeBasisSyncStatus$Idle;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisSyncStatus$InProgress : com/fsryan/util/timebasis/FSTimeBasisSyncStatus {
+	public static final field INSTANCE Lcom/fsryan/util/timebasis/FSTimeBasisSyncStatus$InProgress;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/fsryan/util/timebasis/FSTimeBasisSyncStatusListener {
+	public abstract fun onSyncStatusChanged (Lcom/fsryan/util/timebasis/FSTimeBasisSyncStatus;)V
+}
+
+public abstract interface class com/fsryan/util/timebasis/FSTimeBasisUptimeSource {
+	public static final field Companion Lcom/fsryan/util/timebasis/FSTimeBasisUptimeSource$Companion;
+	public abstract fun uptime-UwyO8pc ()J
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisUptimeSource$Companion {
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisUptimeSourceAndroidKt {
+	public static final fun system (Lcom/fsryan/util/timebasis/FSTimeBasisUptimeSource$Companion;)Lcom/fsryan/util/timebasis/FSTimeBasisUptimeSource;
+}
+
+public final class com/fsryan/util/timebasis/FSTimeBasisUtil {
+	public static final field FS_TIME_BASIS_NO_MAX_AGE J
+	public static final fun addBasisListener (Lcom/fsryan/util/timebasis/FSTimeBasisClock;Lcom/fsryan/util/timebasis/FSTimeBasisListener;)Lcom/fsryan/util/timebasis/FSTimeBasisListenerRegistration;
+	public static final fun addSyncStatusListener (Lcom/fsryan/util/timebasis/FSTimeBasisClock;Lcom/fsryan/util/timebasis/FSTimeBasisSyncStatusListener;)Lcom/fsryan/util/timebasis/FSTimeBasisListenerRegistration;
+	public static final fun blockingFunctionSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lcom/fsryan/util/timebasis/FSTimeBasisBlockingFetch;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static final fun blockingFunctionSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lcom/fsryan/util/timebasis/FSTimeBasisBlockingFetch;Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static final fun blockingFunctionSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lcom/fsryan/util/timebasis/FSTimeBasisBlockingFetch;Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;I)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static final fun blockingFunctionSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lcom/fsryan/util/timebasis/FSTimeBasisBlockingFetch;Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;IJ)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static synthetic fun blockingFunctionSource$default (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lcom/fsryan/util/timebasis/FSTimeBasisBlockingFetch;Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;IJILjava/lang/Object;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static final fun create (Lcom/fsryan/util/timebasis/FSTimeBasisPersistence$Companion;Lcom/fsryan/util/timebasis/FSTimeBasisBlockingStorage;)Lcom/fsryan/util/timebasis/FSTimeBasisPersistence;
+	public static final fun create (Lcom/fsryan/util/timebasis/FSTimeBasisPersistence$Companion;Lcom/fsryan/util/timebasis/FSTimeBasisBlockingStorage;Lcom/fsryan/util/timebasis/FSTimeBasisPersistenceTrust;)Lcom/fsryan/util/timebasis/FSTimeBasisPersistence;
+	public static final fun create (Lcom/fsryan/util/timebasis/FSTimeBasisPersistence$Companion;Lcom/fsryan/util/timebasis/FSTimeBasisBlockingStorage;Lcom/fsryan/util/timebasis/FSTimeBasisPersistenceTrust;J)Lcom/fsryan/util/timebasis/FSTimeBasisPersistence;
+	public static final fun create (Lcom/fsryan/util/timebasis/FSTimeBasisPersistence$Companion;Lcom/fsryan/util/timebasis/FSTimeBasisBlockingStorage;Lcom/fsryan/util/timebasis/FSTimeBasisPersistenceTrust;JLcom/fsryan/util/timebasis/FSTimeBasisBootIdentifierSource;)Lcom/fsryan/util/timebasis/FSTimeBasisPersistence;
+	public static synthetic fun create$default (Lcom/fsryan/util/timebasis/FSTimeBasisPersistence$Companion;Lcom/fsryan/util/timebasis/FSTimeBasisBlockingStorage;Lcom/fsryan/util/timebasis/FSTimeBasisPersistenceTrust;JLcom/fsryan/util/timebasis/FSTimeBasisBootIdentifierSource;ILjava/lang/Object;)Lcom/fsryan/util/timebasis/FSTimeBasisPersistence;
+	public static final fun errorBoundNanoseconds (Lcom/fsryan/util/timebasis/FSTimeBasis;)J
+	public static final fun sntpSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/util/List;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static final fun sntpSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/util/List;Ljava/lang/String;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static final fun sntpSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/util/List;Ljava/lang/String;I)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static final fun sntpSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/util/List;Ljava/lang/String;II)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static final fun sntpSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/util/List;Ljava/lang/String;IIJ)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static final fun sntpSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/util/List;Ljava/lang/String;IIJJ)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static final fun sntpSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/util/List;Ljava/lang/String;IIJJJ)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static synthetic fun sntpSource$default (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/util/List;Ljava/lang/String;IIJJJILjava/lang/Object;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static final fun system (Lcom/fsryan/util/timebasis/FSTimeBasisPersistence$Companion;Lcom/fsryan/util/timebasis/FSTimeBasisPersistenceTrust;J)Lcom/fsryan/util/timebasis/FSTimeBasisPersistence;
+	public static final fun systemUptimeNanoseconds (Lcom/fsryan/util/timebasis/FSTimeBasisUptimeSource$Companion;)J
+	public static final fun timeAtUptimeNanoseconds (Lcom/fsryan/util/timebasis/FSTimeBasis;J)Lkotlin/time/Instant;
+	public static final fun timeAtUptimeNanoseconds (Lcom/fsryan/util/timebasis/FSTimeBasisClock;J)Lkotlin/time/Instant;
+	public static final fun uptimeAtSyncNanoseconds (Lcom/fsryan/util/timebasis/FSTimeBasis;)J
+}
+

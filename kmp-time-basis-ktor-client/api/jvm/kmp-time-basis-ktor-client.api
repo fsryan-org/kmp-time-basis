@@ -1,0 +1,13 @@
+public final class com/fsryan/util/timebasis/ktor/client/FSTimeBasisKtorClientUtil {
+	public static final fun timeBasisServerSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lio/ktor/client/HttpClient;Ljava/lang/String;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static final fun timeBasisServerSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lio/ktor/client/HttpClient;Ljava/lang/String;Lcom/fsryan/util/timebasis/ktor/protocol/FSTimeBasisProtocol;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static final fun timeBasisServerSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lio/ktor/client/HttpClient;Ljava/lang/String;Lcom/fsryan/util/timebasis/ktor/protocol/FSTimeBasisProtocol;I)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static final fun timeBasisServerSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lio/ktor/client/HttpClient;Ljava/lang/String;Lcom/fsryan/util/timebasis/ktor/protocol/FSTimeBasisProtocol;IJ)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static synthetic fun timeBasisServerSource$default (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lio/ktor/client/HttpClient;Ljava/lang/String;Lcom/fsryan/util/timebasis/ktor/protocol/FSTimeBasisProtocol;IJILjava/lang/Object;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+}
+
+public final class com/fsryan/util/timebasis/ktor/client/FSTimeBasisServerSourceKt {
+	public static final fun timeBasisServer-B8UsjHI (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lio/ktor/client/HttpClient;Ljava/lang/String;Lcom/fsryan/util/timebasis/ktor/protocol/FSTimeBasisProtocol;IJ)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static synthetic fun timeBasisServer-B8UsjHI$default (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lio/ktor/client/HttpClient;Ljava/lang/String;Lcom/fsryan/util/timebasis/ktor/protocol/FSTimeBasisProtocol;IJILjava/lang/Object;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+}
+

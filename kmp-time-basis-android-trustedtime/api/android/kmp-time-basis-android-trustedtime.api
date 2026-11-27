@@ -1,0 +1,19 @@
+public final class com/fsryan/util/timebasis/android/trustedtime/FSTimeBasisTrustedTimeAndroidStartupInitializer : androidx/startup/Initializer {
+	public fun <init> ()V
+	public fun create (Landroid/content/Context;)Landroid/content/Context;
+	public synthetic fun create (Landroid/content/Context;)Ljava/lang/Object;
+	public fun dependencies ()Ljava/util/List;
+}
+
+public final class com/fsryan/util/timebasis/android/trustedtime/FSTimeBasisTrustedTimeSourceKt {
+	public static final fun trustedTime-SxA4cEA (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;J)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static synthetic fun trustedTime-SxA4cEA$default (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;JILjava/lang/Object;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+}
+
+public final class com/fsryan/util/timebasis/android/trustedtime/FSTimeBasisTrustedTimeUtil {
+	public static final fun trustedTimeSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static final fun trustedTimeSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static final fun trustedTimeSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;J)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+	public static synthetic fun trustedTimeSource$default (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;JILjava/lang/Object;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
+}
+
