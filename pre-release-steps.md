@@ -29,7 +29,7 @@ The build follows the FS Ryan library playbooks, minus everything internal. The 
 
 - [ ] Merge `ci-test-workflows` into `main` (a fast-forward).
 - [ ] Decide where the public repository lives, add the remote, and push.
-- [ ] Decide whether `kmp-time-basis-plan.md` belongs in the public history. It mentions FS Ryan's internal time endpoint.
+- [ ] Decide whether `kmp-time-basis-plan.md` belongs in the public history. Draft 8 removed its mention of FS Ryan's internal time endpoint, but earlier drafts in the git history still have it.
 
 ### Open decisions
 
@@ -40,8 +40,9 @@ The build follows the FS Ryan library playbooks, minus everything internal. The 
 ### CI
 
 - [ ] Get `test_fast` and `test_all` green on a Forgejo runner labeled `macos` with JDK 21, the Android SDK, Xcode and Firefox, and no private repository credentials. Then tick the CI item in Phase 0 of the plan. Every Gradle command in both workflows passes locally, but neither workflow has run on a runner.
-- [x] Host tests for `kmp-time-basis-android-trustedtime`; `test_all` runs them with `testAndroidHostTest`.
-- [ ] Add device tests for the Android code of `kmp-time-basis` (uptime source, boot count, `SharedPreferences` storage). They need an emulator or a managed device; today that code is only compiled.
+- [x] Host tests for `kmp-time-basis-android-trustedtime`; `test_all` runs them with `testAndroidHostTest`. They are in its `commonTest`, so the device run includes them.
+- [x] Device tests on the `pixel2api30` managed device for every module with an Android target, with the common tests included; `test_all` runs them with `pixel2api30AndroidDeviceTest`. The runner needs the API 30 Google APIs system image, or network access to download it.
+- [x] Make the TrustedTime device test pass: the source now checks the Play services version before connecting, and fails over as `Unavailable` at once instead of timing out (plan, section 7).
 - [ ] Decide whether CI runs the live NTP tests (`KMP_TIME_BASIS_LIVE_TESTS=true`). They are off by default so that the build needs no network.
 - [ ] Check that `test_all` still passes with the sample modules. Its `assemble` now builds `web/demoSite` (the Kobweb plugin, without the Kobweb CLI) and the WasmJs launcher in `app`; neither has been built on a runner. `:appShared:jvmTest`, the sample UI's tests, is in neither workflow; decide whether it belongs in `test_all`.
 
@@ -55,10 +56,10 @@ The build follows the FS Ryan library playbooks, minus everything internal. The 
 
 ### Verification the plan still asks for
 
-- [ ] Run the full check, which has not run since the `system()` persistence functions, the `create` factories for Java and the Kobweb site were added; only compilation, detekt, Dokka, the ABI check and the JVM and Android host tests have run since: `./gradlew checkKotlinAbi dokkaGenerateModuleHtml detekt assemble koverHtmlReport testAndroidHostTest jsBrowserTest wasmJsBrowserTest iosSimulatorArm64Test :appShared:jvmTest`.
+- [x] Run the full check (2026-11-28, locally): `./gradlew checkKotlinAbi dokkaGenerateModuleHtml detekt assemble koverHtmlReport testAndroidHostTest pixel2api30AndroidDeviceTest jsBrowserTest wasmJsBrowserTest iosSimulatorArm64Test :appShared:jvmTest`. Everything passed except the TrustedTime device test against real Play services, which passes since the version check (2026-11-29).
 - [ ] Sync from the JS sample site (`web/demoSite`). It has been seen to render in Firefox, but no clock was created or synced in it.
 
-See section 7 of the plan for the full list; the sample apps ([app/README.md](app/README.md)) are the tool for each. In short: a first run of the WasmJs launcher; the browser uptime timeline in Chrome, Firefox and Safari across real pages (plan Q5d); a cross-origin browser request; iOS and Android on physical devices, including uptime across sleep (plan Q8); and the manual clock-change test of Phase 8.
+See section 7 of the plan for the full list; the sample apps ([app/README.md](app/README.md)) are the tool for each. In short: a first run of the WasmJs launcher; the browser uptime source in Chrome and Safari; a cross-origin browser request; iOS and Android on physical devices, including uptime across sleep (plan Q8); and the manual clock-change test of Phase 8.
 
 ### Playbook amendments to propose
 
@@ -68,6 +69,8 @@ Rules this repository follows that the FS Ryan knowledgebase does not yet state,
 - [ ] Sample apps on every platform are a required part of setting up a library repository, for testing by hand: a Compose app (`appShared`, `app`, `androidApp`, `iosApp/`) for Android, iOS, the desktop and WasmJs, and a Kobweb site for JS, as in foundation. *Scaffolding the Net Module Family* (Step 6) calls app modules optional.
 - [ ] `explicitApi`: *Writing KDocs for a Published Library's Public API* and *Tracking a Library's Public ABI* require explicit API mode; *Scaffolding the Net Module Family* (invariant 9) forbids it. This repository does not use it.
 - [x] Giving a library the Android application context through `androidx.startup`: published as document 85426 (`coding_practices` / `android_application_context`).
+- [x] Preferring the Kotlin standard library over Java platform APIs, including calls such as `removeFirst()` that bind to a JDK 21 member missing on Android below API 35: published as document 85428 (`coding_practices` / `standard_library`).
+- [x] Running `commonTest` on the managed device (`withDeviceTestBuilder { sourceSetTreeName = "test" }`): amended into *Scaffolding the Net Module Family* (16343), Step 2.
 
 ### Before tagging
 

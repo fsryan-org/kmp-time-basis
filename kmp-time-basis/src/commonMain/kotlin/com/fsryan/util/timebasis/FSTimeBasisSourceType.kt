@@ -16,6 +16,6 @@ enum class FSTimeBasisSourceType {
     /** Google's TrustedTime API on Android. */
     TrustedTime,
 
-    /** A function supplied by the consumer that returns the time as an ISO-8601 string. */
+    /** A function supplied by the consumer that returns the time. */
     Function,
 }

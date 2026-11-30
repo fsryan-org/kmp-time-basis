@@ -1,3 +1,5 @@
+import com.android.build.api.dsl.ManagedVirtualDevice
+import org.gradle.kotlin.dsl.maybeCreate
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -22,7 +24,27 @@ kotlin {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_21)
         }
-        withHostTest {}
+        // Both in the "test" source set tree, so that commonTest runs on the host and on the device.
+        withHostTestBuilder {
+            sourceSetTreeName = "test"
+        }
+        withDeviceTestBuilder {
+            sourceSetTreeName = "test"
+        }.configure {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+            multidex {
+                enable = true
+            }
+            managedDevices {
+                allDevices {
+                    maybeCreate<ManagedVirtualDevice>("pixel2api30").apply {
+                        device = "Pixel 2"
+                        apiLevel = 30
+                        systemImageSource = "google"
+                    }
+                }
+            }
+        }
     }
 
     sourceSets {
@@ -30,10 +52,17 @@ kotlin {
             api(projects.kmpTimeBasis)
             api(libs.androidx.startup.runtime)
             implementation(libs.google.play.services.time)
+            // Play services calls androidx.core's PendingIntentCompat when it is out of date, but declares a core without that
+            // class. The source checks the version before connecting, so it should not reach that call; this keeps an
+            // application that pulls in no newer core from crashing if anything else does.
+            implementation(libs.androidx.core)
         }
-        getByName("androidHostTest").dependencies {
+        commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
+        }
+        getByName("androidDeviceTest").dependencies {
+            implementation(libs.androidx.test.runner)
         }
     }
 }

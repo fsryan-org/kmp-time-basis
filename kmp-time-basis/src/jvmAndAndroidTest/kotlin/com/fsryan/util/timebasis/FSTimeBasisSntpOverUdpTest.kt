@@ -21,10 +21,14 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/** Drives the real `DatagramSocket` transport: against an NTP server on the loopback interface, and live. */
+/**
+ * Drives the real `DatagramSocket` transport, which the JVM and Android share: against an NTP server on the loopback
+ * interface, and live. It runs on the JVM and on an Android device.
+ */
 class FSTimeBasisSntpOverUdpTest {
 
-    private val serverSocket = DatagramSocket(0, InetAddress.getLoopbackAddress())
+    // 127.0.0.1 by number: InetAddress.getLoopbackAddress() is 127.0.0.1 on the JVM but ::1 on Android.
+    private val serverSocket = DatagramSocket(0, InetAddress.getByName("127.0.0.1"))
 
     // The local server tells this time, far from the system clock, at the moment each request arrives.
     private val serverTime = randomInstant()

@@ -5,7 +5,6 @@ import androidx.compose.runtime.remember
 import com.fsryan.util.timebasis.FSTimeBasisPersistence
 import com.fsryan.util.timebasis.FSTimeBasisPersistenceTrust
 import com.fsryan.util.timebasis.FSTimeBasisSource
-import com.fsryan.util.timebasis.system
 
 @Composable
 internal actual fun rememberSamplePlatform(): SamplePlatform = remember { WebSamplePlatform() }
@@ -20,7 +19,6 @@ private class WebSamplePlatform: SamplePlatform {
 
     override val trustedTimeSource: (() -> FSTimeBasisSource)? = null
 
-    override fun persistence(trust: FSTimeBasisPersistenceTrust): FSTimeBasisPersistence {
-        return FSTimeBasisPersistence.system(trust)
-    }
+    // Every page syncs for itself: the library keeps no basis in a browser.
+    override val persistence: ((trust: FSTimeBasisPersistenceTrust) -> FSTimeBasisPersistence)? = null
 }

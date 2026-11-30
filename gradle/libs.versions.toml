@@ -4,7 +4,12 @@ android-compileSdk = "36"
 android-minSdk = "24"
 android-targetSdk = "36"
 androidx-activityCompose = "1.13.0"
+# Play services 18.5 uses PendingIntentCompat (added in core 1.10.0) but declares core 1.2.0; see the TrustedTime module.
+# Core 1.10 needs compileSdk 33, below the 34 that startup-runtime 1.2.0 needs, so it raises no consumer's compileSdk.
+# Core 1.12 and later need 34; keep this at the oldest core that has the class.
+androidx-core = "1.10.1"
 androidx-startup = "1.2.0"
+androidx-test-runner = "1.7.0"
 compose-html = "1.11.1"
 compose-plugin = "1.11.1"
 # androidx compose runtime used by the Kobweb (Compose HTML) demo site; kobweb 0.25.1 is built against 1.12.0
@@ -12,6 +17,7 @@ compose-runtime-web = "1.12.0"
 detekt = "1.23.8"
 dokka = "2.2.0"
 google-ksp = "2.3.11"
+# Updating it: check MINIMUM_PLAY_SERVICES_VERSION in FSTimeBasisTrustedTimeSource.kt against the version it logs it requires.
 google-play-services-time = "16.0.1"
 kobweb = "0.25.1"
 kotlin = "2.4.21"
@@ -22,7 +28,9 @@ turbine = "1.2.1"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activityCompose" }
+androidx-core = { module = "androidx.core:core", version.ref = "androidx-core" }
 androidx-startup-runtime = { module = "androidx.startup:startup-runtime", version.ref = "androidx-startup" }
+androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }
 compose-html-core = { module = "org.jetbrains.compose.html:html-core", version.ref = "compose-html" }
 compose-runtime-web = { module = "androidx.compose.runtime:runtime", version.ref = "compose-runtime-web" }
 google-play-services-time = { module = "com.google.android.gms:play-services-time", version.ref = "google-play-services-time" }

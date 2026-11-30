@@ -35,7 +35,7 @@ import kotlin.time.Instant
 private class Reading(val systemTime: Instant, val uptime: Duration)
 
 @Composable
-internal fun ClockPanel(clock: FSTimeBasisClock, storage: FSTimeBasisStorage, modifier: Modifier = Modifier) {
+internal fun ClockPanel(clock: FSTimeBasisClock, storage: FSTimeBasisStorage?, modifier: Modifier = Modifier) {
     val basis by clock.basis.collectAsState()
     val syncStatus by clock.syncStatus.collectAsState()
     val uptimeSource = remember { FSTimeBasisUptimeSource.system() }
@@ -53,8 +53,10 @@ internal fun ClockPanel(clock: FSTimeBasisClock, storage: FSTimeBasisStorage, mo
             Button(onClick = { clock.sync() }, enabled = syncStatus != FSTimeBasisSyncStatus.InProgress) {
                 Text("Sync")
             }
-            OutlinedButton(onClick = { scope.launch { storage.clear() } }) {
-                Text("Clear stored basis")
+            if (storage != null) {
+                OutlinedButton(onClick = { scope.launch { storage.clear() } }) {
+                    Text("Clear stored basis")
+                }
             }
         }
         NowValues(synced = basis?.timeAtUptime(reading.uptime), reading = reading)

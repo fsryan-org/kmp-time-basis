@@ -83,8 +83,8 @@ private class FakeSamplePlatform(private val storage: FakeStorage): SamplePlatfo
     override val sntpSource: ((servers: List<String>) -> FSTimeBasisSource)? = null
     override val trustedTimeSource: (() -> FSTimeBasisSource)? = null
 
-    override fun persistence(trust: FSTimeBasisPersistenceTrust): FSTimeBasisPersistence {
-        return FSTimeBasisPersistence(storage = storage, trust = trust, bootIdentifierSource = { "boot" })
+    override val persistence: ((trust: FSTimeBasisPersistenceTrust) -> FSTimeBasisPersistence)? = { trust ->
+        FSTimeBasisPersistence(storage = storage, trust = trust, bootIdentifierSource = { "boot" })
     }
 }
 

@@ -20,7 +20,7 @@ class FSTimeBasisFunctionSourceTest {
     private fun fetchTaking(elapsed: List<Duration>): suspend () -> Instant {
         val remaining = elapsed.toMutableList()
         return {
-            testUptimeSource.now += remaining.removeFirst()
+            testUptimeSource.now += remaining.removeAt(0)
             testTime
         }
     }

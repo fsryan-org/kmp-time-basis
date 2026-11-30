@@ -70,7 +70,8 @@ enum class FSTimeBasisPersistenceTrust {
  * @param uptimeConsistencyTolerance how far the uptime counter and the system clock may disagree about the time passed
  * since the sync for the stored uptime reading still to count as being on the running counter, or `null` to never
  * accept that as proof. Set it only where readings of the [FSTimeBasisUptimeSource] stay comparable after the process
- * restarts, as in a browser; with the JVM's counter it would accept a coincidence. A negative value is treated as zero.
+ * restarts, as on Android and iOS until the device reboots; with the JVM's counter, or a browser's, it would accept a
+ * coincidence. A negative value is treated as zero.
  * @return the configuration
  */
 fun FSTimeBasisPersistence(
@@ -112,12 +113,8 @@ private data class FSTimeBasisPersistenceData(
  * [uptimeConsistencyTolerance] is ignored: with a counter that restarts, an agreement would be a coincidence. The store
  * belongs to the operating system's user, not to the application, so two applications that keep the default [key] share
  * one basis.
- * - Browser (JS and WasmJs): the basis is shared by every page of the origin, so that only the first page of a browser
- * session has to reach the time endpoint. A browser has no boot identifier, so a stored basis is validated by
- * consistency: the time passed since its sync is measured on the uptime counter and on the system clock, and when the
- * two agree within [uptimeConsistencyTolerance] the basis is restored as fully trusted. When they disagree, the browser
- * was restarted, the device slept in a way the uptime counter did not count, or the system clock changed; the basis is
- * then discarded, or restored through the system clock if [trust] allows it.
+ * - Browser (JS and WasmJs): nothing is kept or restored, whatever the arguments, so every page syncs for itself; see
+ * [FSTimeBasisStorage.system][FSTimeBasisStorage.Companion.system].
  *
  * For another store or boot identifier, use the [FSTimeBasisPersistence] function.
  *
@@ -126,7 +123,7 @@ private data class FSTimeBasisPersistenceData(
  * @param key the key the basis is kept under; see [FSTimeBasisStorage.system][FSTimeBasisStorage.Companion.system]
  * @param uptimeConsistencyTolerance how far the uptime counter and the system clock may disagree about the time passed
  * since the sync for a stored uptime reading without a boot identifier still to count as being on the running counter,
- * or `null` to never accept that as proof. Ignored on the JVM.
+ * or `null` to never accept that as proof. Ignored on the JVM and in browsers.
  * @return the configuration
  * @throws IllegalStateException on Android, if the application has not registered
  * `FSTimeBasisAndroidStartupInitializer` with `androidx.startup`

@@ -8,6 +8,8 @@ import com.fsryan.util.timebasis.FSTimeBasisSourceException
 import com.fsryan.util.timebasis.FSTimeBasisSourceType
 import com.fsryan.util.timebasis.FSTimeBasisSample
 import com.fsryan.util.timebasis.FSTimeBasisUptimeSource
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailabilityLight
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.time.TrustedTime
 import com.google.android.gms.time.TrustedTimeClient
@@ -27,8 +29,8 @@ import kotlin.time.Instant
  * all applications on the device, so a sync through it needs no network request of its own.
  *
  * Put it first in the list of sources, followed by an SNTP source and an HTTP source. It fails, so that the next source
- * is tried, when Google Play services is missing, is too old to have the API, or has no time signal yet, as shortly
- * after boot without a network.
+ * is tried, when Google Play services is missing, disabled or older than its client library needs, which it finds out
+ * without waiting, or has no time signal yet, as shortly after boot without a network.
  *
  * The API reports the time in whole milliseconds.
  *
@@ -51,7 +53,10 @@ fun FSTimeBasisSource.Companion.trustedTime(
 
 /** Connects to the TrustedTime service. Tests replace it; production has one, over Google Play services. */
 internal fun interface FSTimeBasisTrustedTimeGateway {
-    /** Returns a reader of the service's time; throws when Google Play services is missing or too old. */
+    /**
+     * Returns a reader of the service's time; throws, without waiting on Google Play services, when it is missing,
+     * disabled or older than the client library needs.
+     */
     suspend fun connect(): FSTimeBasisTrustedTimeReader
 }
 
@@ -116,8 +121,23 @@ internal class FSTimeBasisTrustedTimeSourceImpl(
     }
 }
 
+/**
+ * The oldest Google Play services that the TrustedTime client of `play-services-time` 16.0.1 accepts. The client
+ * library keeps it private (it logs "Requires 240600000"), so it is copied here: check it when that library is updated.
+ */
+private const val MINIMUM_PLAY_SERVICES_VERSION = 240_600_000
+
 private class FSTimeBasisPlayServicesTrustedTimeGateway(private val context: Context): FSTimeBasisTrustedTimeGateway {
     override suspend fun connect(): FSTimeBasisTrustedTimeReader {
+        // Asking an older Google Play services for a client never completes: Play services waits for the user to
+        // update it. So that case is ruled out first, from the installed version alone.
+        val availability = GoogleApiAvailabilityLight.getInstance()
+        val minimumVersion = maxOf(
+            MINIMUM_PLAY_SERVICES_VERSION,
+            GoogleApiAvailabilityLight.GOOGLE_PLAY_SERVICES_VERSION_CODE,
+        )
+        val status = availability.isGooglePlayServicesAvailable(context, minimumVersion)
+        check(status == ConnectionResult.SUCCESS) { availability.getErrorString(status) }
         val client = TrustedTime.createClient(context).await()
         return FSTimeBasisTrustedTimeReader { readingOf(client) }
     }

@@ -25,7 +25,7 @@ private class IosSamplePlatform: SamplePlatform {
 
     override val trustedTimeSource: (() -> FSTimeBasisSource)? = null
 
-    override fun persistence(trust: FSTimeBasisPersistenceTrust): FSTimeBasisPersistence {
-        return FSTimeBasisPersistence.system(trust)
+    override val persistence: ((trust: FSTimeBasisPersistenceTrust) -> FSTimeBasisPersistence)? = { trust ->
+        FSTimeBasisPersistence.system(trust)
     }
 }

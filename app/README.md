@@ -34,7 +34,7 @@ Choose the sources and how far a stored basis is trusted, then **Create clock**.
 | Android TrustedTime | Android | Needs Google Play services |
 | Device clock, through a function source | All | Needs no network. It agrees with the device clock when synced, so it is the one to use for the clock-change test below |
 
-The desktop app keeps its basis in `java.util.prefs`. The library has no boot identifier for the JVM, so the desktop app restores a stored basis after a restart only with `WallClockAllowed`.
+The desktop app keeps its basis in `java.util.prefs`. The library has no boot identifier for the JVM, so the desktop app restores a stored basis after a restart only with `WallClockAllowed`. The browser apps keep nothing, so they offer neither the trust level nor **Clear stored basis**: every page syncs for itself.
 
 ## Running the server
 
@@ -72,7 +72,7 @@ The WasmJs launcher is served on port 8080 and the JS site on 8082, so both can 
 - **A clock change after sync.** Sync with any source, then change the device's clock. The synced time must not move; only "Synced minus device" changes.
 - **Restore.** Sync, then restart the app with each trust level, and again after a reboot. "Basis origin" says how the basis came back: `RestoredOnSameUptime`, `RestoredThroughWallClock`, or no basis.
 - **Sleep.** Sync, let the device sleep, and compare the synced time with a reference afterward.
-- **Two browser tabs.** Open the app in two tabs, create a clock in each, and sync in one. The other must show the same basis without syncing.
+- **A browser reload.** Sync, then reload the page. The new page must show no basis until it syncs: the library keeps nothing between page loads.
 - **A cross-origin browser request.** The browser samples are served from ports 8080 and 8082 and the server is on 8090, so every sync from a browser is one.
 - **Failure.** Stop the server and sync: the status shows each source's failure, and the basis stays as it was.
 

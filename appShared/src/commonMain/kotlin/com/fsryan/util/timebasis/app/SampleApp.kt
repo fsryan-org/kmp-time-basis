@@ -22,8 +22,11 @@ import com.fsryan.util.timebasis.FSTimeBasisPersistence
 import com.fsryan.util.timebasis.FSTimeBasisPersistenceTrust
 import io.ktor.client.HttpClient
 
-/** A clock together with the persistence it was created with, which the screen needs to clear the store. */
-private class SampleClock(val clock: FSTimeBasisClock, val persistence: FSTimeBasisPersistence)
+/**
+ * A clock together with the persistence it was created with, which the screen needs to clear the store, or `null` where
+ * the platform persists nothing.
+ */
+private class SampleClock(val clock: FSTimeBasisClock, val persistence: FSTimeBasisPersistence?)
 
 @Composable
 internal fun SampleApp(platform: SamplePlatform, modifier: Modifier = Modifier) {
@@ -57,12 +60,13 @@ internal fun SampleApp(platform: SamplePlatform, modifier: Modifier = Modifier) 
         SettingsPanel(
             settings = settings,
             availableSourceKinds = platform.availableSourceKinds(),
+            offersPersistence = platform.persistence != null,
             onSettingsChange = { settings = it },
             // Replacing the clock disposes the one before it, and the new one restores from the store, which is how a
             // process restart is tried without restarting the process.
             onCreateClock = {
                 try {
-                    val persistence = platform.persistence(settings.trust)
+                    val persistence = platform.persistence?.invoke(settings.trust)
                     val sources = platform.sources(settings, client)
                     val clock = FSTimeBasisClock(sources = sources, persistence = persistence)
                     sampleClock = SampleClock(clock, persistence)
@@ -77,7 +81,7 @@ internal fun SampleApp(platform: SamplePlatform, modifier: Modifier = Modifier) 
         if (current == null) {
             Text("No clock yet. Choose the sources, then create one.")
         } else {
-            ClockPanel(clock = current.clock, storage = current.persistence.storage)
+            ClockPanel(clock = current.clock, storage = current.persistence?.storage)
         }
     }
 }

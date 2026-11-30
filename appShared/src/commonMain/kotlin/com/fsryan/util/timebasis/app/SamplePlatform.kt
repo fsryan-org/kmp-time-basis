@@ -19,8 +19,11 @@ internal interface SamplePlatform {
     /** Builds the TrustedTime source, or `null` where there are no Google Play services. */
     val trustedTimeSource: (() -> FSTimeBasisSource)?
 
-    /** The platform's own store and boot identifier, trusted as far as [trust] says. */
-    fun persistence(trust: FSTimeBasisPersistenceTrust): FSTimeBasisPersistence
+    /**
+     * Builds the platform's own store and boot identifier, trusted as far as the given trust says, or `null` where the
+     * library persists nothing (the browser).
+     */
+    val persistence: ((trust: FSTimeBasisPersistenceTrust) -> FSTimeBasisPersistence)?
 }
 
 @Composable

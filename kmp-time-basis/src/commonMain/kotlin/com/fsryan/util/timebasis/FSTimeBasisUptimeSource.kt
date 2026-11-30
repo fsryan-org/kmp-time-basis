@@ -35,8 +35,8 @@ fun interface FSTimeBasisUptimeSource {
  * arbitrary per process, so a stored reading is unusable after the process ends.
  * - iOS: `clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)`. Counts during device sleep. A stored reading stays usable until
  * the device reboots.
- * - Browser (JS and WasmJs): `performance.timeOrigin + performance.now()`, so that readings taken on different pages of
- * one browser session are comparable. Browsers may coarsen its resolution.
+ * - Browser (JS and WasmJs): `performance.now()`, which starts at zero when the page loads, so a reading is usable only
+ * on the page that took it. Browsers may coarsen its resolution.
  *
  * @return a source that reads the platform's counter
  */

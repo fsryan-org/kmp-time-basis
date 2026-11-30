@@ -21,7 +21,7 @@ All artifacts are in the group `com.fsryan.util`.
 | `kmp-time-basis-ktor-server` | JVM | A Ktor `Route` extension that answers `HEAD` with a time header |
 | `kmp-time-basis-android-trustedtime` | Android | A time source backed by Google's TrustedTime API |
 
-The primary module depends only on kotlinx-coroutines. A browser application must add an HTTP module or inject its own function, because the primary module alone has no transport that works in a browser.
+The primary module depends only on kotlinx-coroutines, plus `androidx.startup` on Android (see [Persistence](#persistence)). A browser application must add an HTTP module or inject its own function, because the primary module alone has no transport that works in a browser.
 
 ## Usage
 
@@ -38,10 +38,10 @@ val clock = FSTimeBasisClock(
 clock.sync()                    // returns at once; the result arrives through the flows below
 ```
 
-- `clock.basis` is a `StateFlow<FSTimeBasis?>`. It holds `null` until the first sync, and every successful sync emits a new basis. It is not a flow of the present time.
+- `clock.basis` is a `StateFlow<FSTimeBasis?>`. It holds `null` until a sync succeeds or a persisted basis is restored, and every successful sync emits a new basis. It is not a flow of the present time.
 - `clock.syncStatus` is a `StateFlow<FSTimeBasisSyncStatus>`: `Idle`, `InProgress`, or `Failed` with the reason each source failed.
 - `clock.now()` is the synced time plus the uptime elapsed since the sync. `FSTimeBasisClock` is a `kotlin.time.Clock`.
-- **Before the first sync, every read throws `FSTimeBasisNotSyncedException`.** The library never returns the system time as a substitute.
+- **While there is no basis, every read throws `FSTimeBasisNotSyncedException`.** The library never returns the system time as a substitute.
 - A call to `sync()` while one is running does nothing. The library does not sync periodically; call `sync()` when you want a fresh basis.
 - The clock runs its syncs on a coroutine scope it owns. A clock that lives as long as the process needs no teardown; otherwise call `dispose()`, after which it still reports time but no longer syncs.
 
@@ -52,7 +52,7 @@ clock.sync()                    // returns at once; the result arrives through t
 3. Convert each stored uptime reading with `basis.timeAtUptime(uptime)`.
 4. If the stored uptime reading is no longer usable, fall back to `basis.timeAtSystemTime(systemTime)`. **This is a last resort**: it is wrong by the size of any change made to the wall clock between the event and the sync, and the library cannot detect such a change.
 
-A stored uptime reading stays usable across process death on Android and iOS until the device reboots (compare boot identifiers), never across process death on the JVM, and in a browser across the pages of one browser session.
+A stored uptime reading stays usable across process death on Android and iOS until the device reboots (compare boot identifiers), never across process death on the JVM, and in a browser only on the page that took it.
 
 ### Sources
 
@@ -114,7 +114,7 @@ FSTimeBasisClock(sources, persistence = FSTimeBasisPersistence.system())
 | Android | `SharedPreferences` | boot count |
 | iOS | `NSUserDefaults` | boot session UUID |
 | JVM | `java.util.prefs.Preferences`, which belongs to the operating system's user: pass your own `key`, or applications share one basis | none, so a basis is restored only with `WallClockAllowed` |
-| Browser | `localStorage`, shared by the origin | none; the uptime counter and the system clock must agree |
+| Browser | none: nothing is kept, so every page syncs | none |
 
 `system()` takes the trust level, the maximum age, the storage `key`, and `uptimeConsistencyTolerance` (two seconds by default; the JVM ignores it). `FSTimeBasisStorage.system()` and `FSTimeBasisBootIdentifierSource.system()` are the two parts, for when you need only one.
 
@@ -147,12 +147,12 @@ To use your own store, implement `FSTimeBasisStorage` (`read`, `write`, `clear`)
 | `trust` | Behavior |
 |---|---|
 | `None` | Nothing is restored |
-| `SameBootOnly` (default) | Restored only when the stored uptime reading is provably on the running uptime counter: a matching boot identifier on Android and iOS, the consistency check in a browser. Never on the JVM |
+| `SameBootOnly` (default) | Restored only when the stored uptime reading is provably on the running uptime counter: a matching boot identifier on Android and iOS. Never on the JVM or in a browser |
 | `WallClockAllowed` | As above; otherwise re-anchored through the wall clock, which is exactly as reliable as the wall clock |
 
 `maxAge` discards an older basis at any trust level. `FSTimeBasis.origin` tells a restored basis from a synced one, and a sync always replaces a restored basis.
 
-**Browsers.** Every page load is a new process, so `FSTimeBasisPersistence.system()` shares one basis across all pages of the origin: only the first page of a browser session reaches the time endpoint, and a sync in one tab reaches the other open tabs through a `BroadcastChannel`. A browser has no boot identifier, so a stored basis is accepted only if the uptime counter (`performance.timeOrigin + performance.now()`) and the wall clock agree, within `uptimeConsistencyTolerance`, on how much time has passed since the sync.
+**Browsers.** Every page syncs for itself, and `FSTimeBasisPersistence.system()` keeps nothing there. A browser has no uptime counter that is known to span page loads without depending on the wall clock, so carrying a basis to another page would trust the wall clock, which is what this library exists to avoid. Each page therefore has a short window, one request long, in which reads throw; to timestamp an event in it, store an uptime reading and convert it once the page's first sync emits a basis (see [Timestamping events before the first sync](#timestamping-events-before-the-first-sync)). An application that accepts the wall clock can supply its own time through `FSTimeBasisSource.function`.
 
 ## Using it from Java
 
@@ -222,7 +222,7 @@ Without `exposeHeader`, the request succeeds but the client source fails with `I
 
 ## Sample apps
 
-A sample runs on every target and shows the synced time beside the device's own, with the sources and the persistence trust level chosen on screen: a Compose app for Android, iOS, the desktop and WasmJs, and a Kobweb site for JS. A sample server gives it something to sync with. They are for testing the library by hand and are not published. See [app/README.md](app/README.md) for how to run each one.
+A sample runs on every target and shows the synced time beside the device's own, with the sources and, outside the browser, the persistence trust level chosen on screen: a Compose app for Android, iOS, the desktop and WasmJs, and a Kobweb site for JS. A sample server gives it something to sync with. They are for testing the library by hand and are not published. See [app/README.md](app/README.md) for how to run each one.
 
 ## Building
 
@@ -238,6 +238,12 @@ A change to public API must commit the regenerated ABI dumps:
 
 ```bash
 ./gradlew updateKotlinAbi
+```
+
+The Android tests run on a Gradle managed device, `pixel2api30` (the API 30 Google APIs image, which the build downloads on first use). The device run includes the common tests, not only the Android ones:
+
+```bash
+./gradlew pixel2api30AndroidDeviceTest
 ```
 
 The tests need no network. The integration tests against public NTP servers run only when asked:

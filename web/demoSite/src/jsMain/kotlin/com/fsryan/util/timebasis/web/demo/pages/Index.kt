@@ -7,14 +7,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.fsryan.util.timebasis.FSTimeBasis
 import com.fsryan.util.timebasis.FSTimeBasisClock
-import com.fsryan.util.timebasis.FSTimeBasisPersistence
-import com.fsryan.util.timebasis.FSTimeBasisPersistenceTrust
 import com.fsryan.util.timebasis.FSTimeBasisSource
-import com.fsryan.util.timebasis.FSTimeBasisStorage
 import com.fsryan.util.timebasis.FSTimeBasisSyncStatus
 import com.fsryan.util.timebasis.FSTimeBasisUptimeSource
 import com.fsryan.util.timebasis.function
@@ -32,16 +28,13 @@ import com.varabyte.kobweb.silk.components.forms.Button
 import com.varabyte.kobweb.silk.components.text.SpanText
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.web.attributes.InputType
-import org.jetbrains.compose.web.attributes.name
 import org.jetbrains.compose.web.attributes.size
 import org.jetbrains.compose.web.css.cssRem
 import org.jetbrains.compose.web.dom.CheckboxInput
 import org.jetbrains.compose.web.dom.H1
 import org.jetbrains.compose.web.dom.Input
 import org.jetbrains.compose.web.dom.Label
-import org.jetbrains.compose.web.dom.RadioInput
 import org.jetbrains.compose.web.dom.Text
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -50,8 +43,8 @@ private const val DEFAULT_SERVER_URL = "http://localhost:8090/time-basis"
 private const val URL_FIELD_SIZE = 48
 
 /**
- * The whole sample: pick the sources and how far a stored basis is trusted, create a clock, and watch its time against
- * the browser's. It is the JS twin of the Compose sample in :appShared.
+ * The whole sample: pick the sources, create a clock, and watch its time against the browser's. The library keeps no
+ * basis in a browser, so every page load starts unsynced. It is the JS twin of the Compose sample in :appShared.
  */
 @Page
 @Composable
@@ -63,7 +56,6 @@ fun HomePage() {
     var serverUrl by remember { mutableStateOf(DEFAULT_SERVER_URL) }
     var useServer by remember { mutableStateOf(true) }
     var useDeviceClock by remember { mutableStateOf(false) }
-    var trust by remember { mutableStateOf(FSTimeBasisPersistenceTrust.SameBootOnly) }
     var clock by remember { mutableStateOf<FSTimeBasisClock?>(null) }
     var createError by remember { mutableStateOf<String?>(null) }
     val currentClock = clock
@@ -82,23 +74,11 @@ fun HomePage() {
             }
             LabeledCheckbox("Device clock, through a function source", useDeviceClock) { useDeviceClock = it }
         }
-        Column(Modifier.gap(0.5.cssRem)) {
-            SpanText("Trust in a stored basis", Modifier.fontWeight(FontWeight.Bold))
-            FSTimeBasisPersistenceTrust.entries.forEach { entry ->
-                Label {
-                    RadioInput(checked = entry == trust) {
-                        name("trust")
-                        onChange { trust = entry }
-                    }
-                    Text(" ${entry.name}")
-                }
-            }
-        }
         Button(
             onClick = {
                 val sources = sources(client, serverUrl.trim(), useServer, useDeviceClock)
                 try {
-                    clock = FSTimeBasisClock(sources = sources, persistence = FSTimeBasisPersistence.system(trust))
+                    clock = FSTimeBasisClock(sources = sources)
                     createError = null
                 } catch (e: IllegalArgumentException) {
                     createError = e.message ?: "The clock could not be created."
@@ -151,17 +131,11 @@ private fun ClockPanel(clock: FSTimeBasisClock) {
             delay(100.milliseconds)
         }
     }
-    val scope = rememberCoroutineScope()
     val synced = basis?.timeAtUptime(uptime)
 
     Column(Modifier.gap(0.75.cssRem)) {
-        Row(Modifier.gap(0.5.cssRem)) {
-            Button(onClick = { clock.sync() }, enabled = syncStatus != FSTimeBasisSyncStatus.InProgress) {
-                Text("Sync")
-            }
-            Button(onClick = { scope.launch { FSTimeBasisStorage.system().clear() } }) {
-                Text("Clear stored basis")
-            }
+        Button(onClick = { clock.sync() }, enabled = syncStatus != FSTimeBasisSyncStatus.InProgress) {
+            Text("Sync")
         }
         LabeledValue("Synced time", synced?.toString() ?: "not synced")
         LabeledValue("Device time", systemTime.toString())

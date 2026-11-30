@@ -26,7 +26,7 @@ private class AndroidSamplePlatform: SamplePlatform {
 
     override val trustedTimeSource: (() -> FSTimeBasisSource)? = { FSTimeBasisSource.trustedTime() }
 
-    override fun persistence(trust: FSTimeBasisPersistenceTrust): FSTimeBasisPersistence {
-        return FSTimeBasisPersistence.system(trust)
+    override val persistence: ((trust: FSTimeBasisPersistenceTrust) -> FSTimeBasisPersistence)? = { trust ->
+        FSTimeBasisPersistence.system(trust)
     }
 }

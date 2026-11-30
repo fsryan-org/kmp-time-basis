@@ -23,6 +23,7 @@ import com.fsryan.util.timebasis.FSTimeBasisPersistenceTrust
 internal fun SettingsPanel(
     settings: SampleSettings,
     availableSourceKinds: List<SampleSourceKind>,
+    offersPersistence: Boolean,
     onSettingsChange: (SampleSettings) -> Unit,
     onCreateClock: () -> Unit,
     modifier: Modifier = Modifier,
@@ -63,19 +64,21 @@ internal fun SettingsPanel(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        Text("Trust in a stored basis", style = MaterialTheme.typography.labelLarge)
-        FSTimeBasisPersistenceTrust.entries.forEach { trust ->
-            Row(
-                modifier = Modifier.fillMaxWidth().selectable(
-                    selected = trust == settings.trust,
-                    role = Role.RadioButton,
-                    onClick = { onSettingsChange(settings.copy(trust = trust)) },
-                ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                RadioButton(selected = trust == settings.trust, onClick = null)
-                Text(trust.name)
+        if (offersPersistence) {
+            Text("Trust in a stored basis", style = MaterialTheme.typography.labelLarge)
+            FSTimeBasisPersistenceTrust.entries.forEach { trust ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().selectable(
+                        selected = trust == settings.trust,
+                        role = Role.RadioButton,
+                        onClick = { onSettingsChange(settings.copy(trust = trust)) },
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    RadioButton(selected = trust == settings.trust, onClick = null)
+                    Text(trust.name)
+                }
             }
         }
         Button(onClick = onCreateClock, enabled = settings.sourceKinds.isNotEmpty()) {

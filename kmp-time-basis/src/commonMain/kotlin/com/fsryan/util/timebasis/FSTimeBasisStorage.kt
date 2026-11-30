@@ -33,7 +33,8 @@ interface FSTimeBasisStorage {
     suspend fun clear()
 
     /**
-     * Values written to the same store by another instance, such as another browser tab of the same origin.
+     * Values written to the same store by another instance, such as another process of the application that shares the
+     * store.
      *
      * A clock collects this until it is disposed, and treats every emission as it treats the value it reads at start.
      * The default never emits, which suits a store that only one clock writes.
@@ -46,8 +47,7 @@ interface FSTimeBasisStorage {
         /**
          * The key that [system][FSTimeBasisStorage.Companion.system] keeps the basis under by default.
          *
-         * This is a wire contract with earlier runs of the application, and in a browser between the pages of the
-         * origin: changing it abandons every stored basis.
+         * This is a wire contract with earlier runs of the application: changing it abandons every stored basis.
          */
         const val DEFAULT_KEY: String = "com.fsryan.util.timebasis.basis"
     }
@@ -62,11 +62,10 @@ interface FSTimeBasisStorage {
  * - iOS: the standard `NSUserDefaults`.
  * - JVM: the user node `com/fsryan/util/timebasis` of `java.util.prefs.Preferences`, which allows a key of at most 80
  * characters.
- * - Browser (JS and WasmJs): `localStorage`, which every tab and page of one origin shares. A value written by one page
- * reaches the [FSTimeBasisStorage.updates] of the stores on the other open pages of the origin, through a
- * `BroadcastChannel` named after [key]; where `BroadcastChannel` is missing, other pages see the value when they next
- * load. Its members throw when the browser blocks storage, as in some private browsing modes; an [FSTimeBasisClock]
- * ignores that, and the page then syncs for itself.
+ * - Browser (JS and WasmJs): a store that keeps nothing, so that every page syncs for itself. No uptime counter is
+ * known to span page loads without depending on the wall clock, and a basis carried to another page would trust the
+ * wall clock. An application that accepts that can supply its own time through a
+ * [function][FSTimeBasisSource.Companion.function] source.
  *
  * @param key the key the basis is kept under. It is a wire contract with earlier runs of the application: changing it
  * abandons the stored basis.
