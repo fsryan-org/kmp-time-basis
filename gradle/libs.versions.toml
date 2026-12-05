@@ -25,6 +25,7 @@ kotlinx-coroutines = "1.11.0"
 kover = "0.9.11"
 ktor = "3.5.2"
 turbine = "1.2.1"
+vanniktech-maven-publish = "0.37.0"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activityCompose" }
@@ -63,3 +64,4 @@ jetbrainsCompose = { id = "org.jetbrains.compose", version.ref = "compose-plugin
 kobweb-application = { id = "com.varabyte.kobweb.application", version.ref = "kobweb" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
+vanniktech-maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "vanniktech-maven-publish" }

@@ -11,8 +11,7 @@ plugins {
     alias(libs.plugins.dokka)
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.kover)
-    `maven-publish`
-    signing
+    alias(libs.plugins.vanniktech.maven.publish)
 }
 
 group = "com.fsryan.util"

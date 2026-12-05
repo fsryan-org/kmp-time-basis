@@ -24,7 +24,8 @@ The sample application for `kmp-time-basis`. It is not a published artifact; it 
 Choose the sources and how far a stored basis is trusted, then **Create clock**. The app then shows, ten times a second, the synced time, the device's own time, the difference between them and the uptime, with the sync status and every field of the basis below.
 
 - **Sync** calls `FSTimeBasisClock.sync()`.
-- **Re-sync by itself** creates the clock with an `FSTimeBasisResync`: it syncs at once, without **Sync**, and again at the interval chosen. The JS site offers every 15 minutes. "Uptime at sync" shows when the last sync happened, and stopping the server shows the retries in the sync status.
+- **Re-sync by itself** creates the clock with an `FSTimeBasisResync`, with the interval and first retry delay typed in Kotlin's duration format (`90s`, `15m`, `1h 30m`). The interval is at least `1m`; a shorter one, or text that is not a duration, shows why the clock was not created. The clock syncs at once, without **Sync**, and again each interval after its last sync.
+- **Next sync** counts down to the next periodic sync, and **Since last sync** counts up from the last one. **Sync history** lists every new basis and every failed sync, newest first, at the uptime it was seen, marked *by itself* or *Sync pressed*. With an interval of `1m`, a new *by itself* entry appears every minute. Stopping the server shows the retries: *by itself* failures, the waits between them doubling from the first retry delay.
 - **Create clock** again disposes the clock and makes a new one, which restores from the store. This tries what a process restart does without restarting the process. Restarting the app tries the real thing.
 - **Clear stored basis** empties the store.
 

@@ -20,13 +20,18 @@ import androidx.compose.ui.unit.dp
 import com.fsryan.util.timebasis.FSTimeBasisClock
 import com.fsryan.util.timebasis.FSTimeBasisPersistence
 import com.fsryan.util.timebasis.FSTimeBasisPersistenceTrust
+import com.fsryan.util.timebasis.FSTimeBasisResync
 import io.ktor.client.HttpClient
 
 /**
- * A clock together with the persistence it was created with, which the screen needs to clear the store, or `null` where
- * the platform persists nothing.
+ * A clock together with what it was created with that the screen needs: the persistence, to clear the store, or `null`
+ * where the platform persists nothing; and the re-sync, to show when the next sync is due, or `null` when it has none.
  */
-private class SampleClock(val clock: FSTimeBasisClock, val persistence: FSTimeBasisPersistence?)
+private class SampleClock(
+    val clock: FSTimeBasisClock,
+    val persistence: FSTimeBasisPersistence?,
+    val resync: FSTimeBasisResync?,
+)
 
 @Composable
 internal fun SampleApp(platform: SamplePlatform, modifier: Modifier = Modifier) {
@@ -68,12 +73,9 @@ internal fun SampleApp(platform: SamplePlatform, modifier: Modifier = Modifier) 
                 try {
                     val persistence = platform.persistence?.invoke(settings.trust)
                     val sources = platform.sources(settings, client)
-                    val clock = FSTimeBasisClock(
-                        sources = sources,
-                        persistence = persistence,
-                        resync = settings.resync.resync(),
-                    )
-                    sampleClock = SampleClock(clock, persistence)
+                    val resync = settings.resync()
+                    val clock = FSTimeBasisClock(sources = sources, persistence = persistence, resync = resync)
+                    sampleClock = SampleClock(clock, persistence, resync)
                     createError = null
                 } catch (e: IllegalArgumentException) {
                     createError = e.message ?: "The clock could not be created."
@@ -85,7 +87,7 @@ internal fun SampleApp(platform: SamplePlatform, modifier: Modifier = Modifier) 
         if (current == null) {
             Text("No clock yet. Choose the sources, then create one.")
         } else {
-            ClockPanel(clock = current.clock, storage = current.persistence?.storage)
+            ClockPanel(clock = current.clock, storage = current.persistence?.storage, resync = current.resync)
         }
     }
 }

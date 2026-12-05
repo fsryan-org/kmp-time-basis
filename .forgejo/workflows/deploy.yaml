@@ -1,0 +1,37 @@
+name: deploy
+# Pushing a lightweight release tag, such as v1.2.3, uploads signed artifacts at that version to the Maven Central
+# Portal and releases them, with no step in the Portal; javadoc.io then serves the javadoc jars.
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+jobs:
+  publish:
+    runs-on: macos
+    steps:
+      - name: checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Upload to the Maven Central Portal
+        shell: bash
+        env:
+          # A Central Portal user token.
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.FSRYAN_MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.FSRYAN_MAVEN_CENTRAL_PASSWORD }}
+          SIGNING_KEY_B64: ${{ secrets.FSRYAN_MAVEN_CENTRAL_GPG_KEY_B64 }}
+          SIGNING_KEY_ID: ${{ secrets.FSRYAN_MAVEN_CENTRAL_SIGNING_KEY_ID }}
+          SIGNING_PASSWORD: ${{ secrets.FSRYAN_MAVEN_CENTRAL_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          key_dir="$(mktemp -d)"
+          trap 'rm -rf "$key_dir"' EXIT
+          printf '%s' "$SIGNING_KEY_B64" | base64 --decode > "$key_dir/signing-key.gpg"
+          # Environment properties win over the runner's ~/.gradle/gradle.properties, so these secrets sign even when
+          # that file has signing properties of its own. Their names hold dots, which only env can set.
+          env \
+            "ORG_GRADLE_PROJECT_signing.keyId=$SIGNING_KEY_ID" \
+            "ORG_GRADLE_PROJECT_signing.password=$SIGNING_PASSWORD" \
+            "ORG_GRADLE_PROJECT_signing.secretKeyRingFile=$key_dir/signing-key.gpg" \
+            ./gradlew --no-daemon --console=plain --stacktrace -Pcom.fsryan.signArtifacts=true \
+              clean publishToMavenCentral

@@ -7,9 +7,7 @@ import com.fsryan.util.timebasis.function
 import com.fsryan.util.timebasis.ktor.client.timeBasisServer
 import io.ktor.client.HttpClient
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration
 
 /** The sources the sample can put into a clock, in the order the clock tries them. */
 internal enum class SampleSourceKind(val label: String) {
@@ -19,22 +17,40 @@ internal enum class SampleSourceKind(val label: String) {
     DeviceClock("Device clock, through a function source"),
 }
 
-/** How often the next clock syncs by itself, if at all. */
-internal enum class SampleResync(val label: String, val resync: () -> FSTimeBasisResync?) {
-    Off("Off: only when Sync is pressed", { null }),
-    EveryMinute("Every minute", { FSTimeBasisResync(interval = 1.minutes, firstRetryDelay = 5.seconds) }),
-    Every15Minutes("Every 15 minutes", { FSTimeBasisResync(interval = 15.minutes) }),
-    Hourly("Every hour", { FSTimeBasisResync(interval = 1.hours) }),
-}
-
-/** What the next clock is created with. */
+/**
+ * What the next clock is created with. The re-sync durations are text as typed, in Kotlin's duration format (`90s`,
+ * `15m`, `1h 30m`), and are read only when [resyncs] is on.
+ */
 internal data class SampleSettings(
     val serverUrl: String,
     val ntpServers: String,
     val sourceKinds: Set<SampleSourceKind>,
     val trust: FSTimeBasisPersistenceTrust,
-    val resync: SampleResync = SampleResync.Off,
+    val resyncs: Boolean = false,
+    val resyncInterval: String = "1m",
+    val resyncFirstRetryDelay: String = "5s",
 )
+
+/**
+ * The re-sync the next clock is created with, or `null` when it syncs only when Sync is pressed.
+ *
+ * @throws IllegalArgumentException if a duration cannot be read, or if [FSTimeBasisResync] rejects it
+ */
+internal fun SampleSettings.resync(): FSTimeBasisResync? {
+    if (!resyncs) {
+        return null
+    }
+    return FSTimeBasisResync(
+        interval = parseSampleDuration("The re-sync interval", resyncInterval),
+        firstRetryDelay = parseSampleDuration("The first retry delay", resyncFirstRetryDelay),
+    )
+}
+
+private fun parseSampleDuration(name: String, text: String): Duration {
+    return requireNotNull(Duration.parseOrNull(text.trim())) {
+        "$name, \"$text\", is not a duration such as 90s, 15m or 1h"
+    }
+}
 
 /** The [SampleSourceKind]s this platform can build. */
 internal fun SamplePlatform.availableSourceKinds(): List<SampleSourceKind> {

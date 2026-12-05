@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runComposeUiTest
 import com.fsryan.util.timebasis.FSTimeBasisOrigin
 import com.fsryan.util.timebasis.FSTimeBasisPersistence
@@ -63,11 +64,64 @@ class SampleAppTest {
     @Test
     fun shouldSyncWithoutSyncBeingPressedWhenTheClockReSyncsByItself() = runComposeUiTest {
         setContent { SampleApp(platform = FakeSamplePlatform(FakeStorage())) }
-        clickOn(SampleResync.Every15Minutes.label)
+        clickOn("Re-sync by itself")
 
         createClockOnTheDeviceClockSource()
 
         waitForText(FSTimeBasisOrigin.Synced.name)
+    }
+
+    @Test
+    fun shouldListTheSyncAsDoneByItselfWhenTheClockReSyncsByItself() = runComposeUiTest {
+        setContent { SampleApp(platform = FakeSamplePlatform(FakeStorage())) }
+        clickOn("Re-sync by itself")
+
+        createClockOnTheDeviceClockSource()
+
+        waitForText(SampleSyncTrigger.ByItself.label, substring = true)
+    }
+
+    @Test
+    fun shouldListTheSyncAsPressedWhenSyncIsPressed() = runComposeUiTest {
+        setContent { SampleApp(platform = FakeSamplePlatform(FakeStorage())) }
+        createClockOnTheDeviceClockSource()
+
+        clickOn("Sync")
+
+        waitForText(SampleSyncTrigger.SyncPressed.label, substring = true)
+    }
+
+    @Test
+    fun shouldShowTheNextSyncAsAnIntervalAwayWhenTheClockHasJustSyncedByItself() = runComposeUiTest {
+        setContent { SampleApp(platform = FakeSamplePlatform(FakeStorage())) }
+        clickOn("Re-sync by itself")
+        onNodeWithText("Re-sync interval", substring = true).performTextReplacement("2h")
+
+        createClockOnTheDeviceClockSource()
+
+        waitForText("in 1h 59m", substring = true)
+    }
+
+    @Test
+    fun shouldShowWhyTheClockWasNotCreatedWhenTheIntervalIsShorterThanAMinute() = runComposeUiTest {
+        setContent { SampleApp(platform = FakeSamplePlatform(FakeStorage())) }
+        clickOn("Re-sync by itself")
+        onNodeWithText("Re-sync interval", substring = true).performTextReplacement("30s")
+
+        createClockOnTheDeviceClockSource()
+
+        waitForText("The resync interval must be at least 1m", substring = true)
+    }
+
+    @Test
+    fun shouldShowWhyTheClockWasNotCreatedWhenTheIntervalIsNotADuration() = runComposeUiTest {
+        setContent { SampleApp(platform = FakeSamplePlatform(FakeStorage())) }
+        clickOn("Re-sync by itself")
+        onNodeWithText("Re-sync interval", substring = true).performTextReplacement("soon")
+
+        createClockOnTheDeviceClockSource()
+
+        waitForText("is not a duration", substring = true)
     }
 
     private fun ComposeUiTest.createClockOnTheDeviceClockSource() {
@@ -81,8 +135,10 @@ class SampleAppTest {
         waitForIdle()
     }
 
-    private fun ComposeUiTest.waitForText(text: String) {
-        waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    private fun ComposeUiTest.waitForText(text: String, substring: Boolean = false) {
+        waitUntil(timeoutMillis = WAIT_MILLIS) {
+            onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 }
 

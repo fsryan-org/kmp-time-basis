@@ -48,12 +48,15 @@ The build follows the FS Ryan library playbooks, minus everything internal. The 
 
 ### Publishing
 
-- [ ] Add the public repository's `url`, `issueManagement` and `scm` to `MavenPom.configure` in the root `build.gradle.kts`. Maven Central rejects a POM without `url` and `scm`.
-- [ ] Add the Maven Central publish repository to `configureMavenPublishing()`. There is no publish repository today; only `publishToMavenLocal` works.
-- [ ] Check that signing works end to end: `-Pcom.fsryan.signArtifacts=true` plus the three `signing.*` properties signs every publication.
-- [ ] Write the deploy workflow, `.forgejo/workflows/deploy.yaml`: on a pushed `v*` tag, check out with `fetch-depth: 0` and publish signed artifacts. It was deferred on purpose until the publish repository exists. The runner supplies the signing and Maven Central credentials; none go in the workflow file.
-- [ ] Decide where the generated Dokka HTML is hosted, if anywhere, and add that to the deploy workflow.
-
+- [x] The POM names the public repository, `https://github.com/fsryan-org/kmp-time-basis`, as its `url` and `scm`, and its GitHub issues as `issueManagement`.
+- [x] Publishing uses the vanniktech plugin (`com.vanniktech.maven.publish`), configured in `configureMavenPublishing()`: sources and javadoc jars on every artifact, the javadoc jar holding the module's Dokka HTML. `publishToMavenCentral` uploads a deployment to the Central Portal and releases it, with no step in the Portal.
+- [x] Signing checked end to end (2026-12-06, locally): the deploy workflow's step, run with a throwaway key and `publishToMavenLocal`, signed all 168 published files with that key, although `~/.gradle/gradle.properties` holds `signing.*` properties of its own.
+- [x] `.forgejo/workflows/deploy.yaml`: on a pushed `vX.Y.Z` tag, checks out with `fetch-depth: 0` on `macos` and runs `publishToMavenCentral`, signed. Credentials come from the runner secrets `FSRYAN_MAVEN_CENTRAL_USERNAME` and `FSRYAN_MAVEN_CENTRAL_PASSWORD` (a Central Portal user token), `FSRYAN_MAVEN_CENTRAL_GPG_KEY_B64` (the secret key ring, base64-encoded), `FSRYAN_MAVEN_CENTRAL_SIGNING_KEY_ID` and `FSRYAN_MAVEN_CENTRAL_SIGNING_PASSWORD`.
+- [x] The Dokka HTML is not hosted by FS Ryan: javadoc.io serves the javadoc jars once a version is on Maven Central.
+- [ ] Add the five secrets to the Forgejo repository (or the runner).
+- [ ] Verify the namespace `com.fsryan.util` (or `com.fsryan`) in the Central Portal, and publish the signing key's public key to a key server Central checks, such as `keys.openpgp.org`.
+- [ ] Create `fsryan-org/kmp-time-basis` on GitHub, empty, and add it as a push mirror of the Forgejo repository (Settings, Repository, Mirror settings), with a fine-grained token limited to that repository and **Contents: Read and write**, syncing on every push. The mirror force-pushes: nothing is committed on GitHub directly.
+- [ ] After the first tag, check in the Central Portal that the deployment was published, and that the version appears on Maven Central.
 ### Verification the plan still asks for
 
 - [x] Run the full check (2026-11-28, locally): `./gradlew checkKotlinAbi dokkaGenerateModuleHtml detekt assemble koverHtmlReport testAndroidHostTest pixel2api30AndroidDeviceTest jsBrowserTest wasmJsBrowserTest iosSimulatorArm64Test :appShared:jvmTest`. Everything passed except the TrustedTime device test against real Play services, which passes since the version check (2026-11-29).
@@ -71,6 +74,8 @@ Rules this repository follows that the FS Ryan knowledgebase does not yet state,
 - [x] Giving a library the Android application context through `androidx.startup`: published as document 85426 (`coding_practices` / `android_application_context`).
 - [x] Preferring the Kotlin standard library over Java platform APIs, including calls such as `removeFirst()` that bind to a JDK 21 member missing on Android below API 35: published as document 85428 (`coding_practices` / `standard_library`).
 - [x] Running `commonTest` on the managed device (`withDeviceTestBuilder { sourceSetTreeName = "test" }`): amended into *Scaffolding the Net Module Family* (16343), Step 2.
+
+- [ ] Open-sourcing playbooks: a library that is published to Maven Central resolves only public repositories (no Reposilite, so no `foundation-testtools` and hand-written fakes instead), publishes with the vanniktech plugin from runner secrets, mirrors to GitHub, and leaves its documentation to javadoc.io. *Root Build Conventions* and *CI Workflows* cover only Reposilite and Bookstack.
 
 ### Before tagging
 

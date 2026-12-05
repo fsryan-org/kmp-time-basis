@@ -81,20 +81,33 @@ internal fun SettingsPanel(
                 }
             }
         }
-        Text("Re-sync by itself", style = MaterialTheme.typography.labelLarge)
-        SampleResync.entries.forEach { resync ->
-            Row(
-                modifier = Modifier.fillMaxWidth().selectable(
-                    selected = resync == settings.resync,
-                    role = Role.RadioButton,
-                    onClick = { onSettingsChange(settings.copy(resync = resync)) },
-                ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                RadioButton(selected = resync == settings.resync, onClick = null)
-                Text(resync.label)
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth().toggleable(
+                value = settings.resyncs,
+                role = Role.Checkbox,
+                onValueChange = { onSettingsChange(settings.copy(resyncs = it)) },
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Checkbox(checked = settings.resyncs, onCheckedChange = null)
+            Text("Re-sync by itself")
+        }
+        if (settings.resyncs) {
+            OutlinedTextField(
+                value = settings.resyncInterval,
+                onValueChange = { onSettingsChange(settings.copy(resyncInterval = it)) },
+                label = { Text("Re-sync interval, at least 1m, such as 1m, 15m or 1h") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = settings.resyncFirstRetryDelay,
+                onValueChange = { onSettingsChange(settings.copy(resyncFirstRetryDelay = it)) },
+                label = { Text("First retry after a failed sync, doubling after each further one, such as 5s") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         Button(onClick = onCreateClock, enabled = settings.sourceKinds.isNotEmpty()) {
             Text("Create clock")

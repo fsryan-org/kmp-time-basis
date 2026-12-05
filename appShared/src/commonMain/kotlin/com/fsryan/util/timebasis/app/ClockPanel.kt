@@ -20,22 +20,35 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.fsryan.util.timebasis.FSTimeBasis
 import com.fsryan.util.timebasis.FSTimeBasisClock
+import com.fsryan.util.timebasis.FSTimeBasisResync
 import com.fsryan.util.timebasis.FSTimeBasisStorage
 import com.fsryan.util.timebasis.FSTimeBasisSyncStatus
 import com.fsryan.util.timebasis.FSTimeBasisUptimeSource
 import com.fsryan.util.timebasis.system
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** One reading of everything the screen shows that moves by itself. */
 private class Reading(val systemTime: Instant, val uptime: Duration)
 
+/**
+ * Shows [clock] as it runs: its time against the device's, its sync status and basis, and every sync it has done since
+ * it was created. With a [resync], it also shows when the next sync is due, which shows the clock syncing by itself.
+ */
 @Composable
-internal fun ClockPanel(clock: FSTimeBasisClock, storage: FSTimeBasisStorage?, modifier: Modifier = Modifier) {
+internal fun ClockPanel(
+    clock: FSTimeBasisClock,
+    storage: FSTimeBasisStorage?,
+    resync: FSTimeBasisResync?,
+    modifier: Modifier = Modifier,
+) {
     val basis by clock.basis.collectAsState()
     val syncStatus by clock.syncStatus.collectAsState()
     val uptimeSource = remember { FSTimeBasisUptimeSource.system() }
@@ -48,9 +61,34 @@ internal fun ClockPanel(clock: FSTimeBasisClock, storage: FSTimeBasisStorage?, m
     }
     val scope = rememberCoroutineScope()
 
+    // Every new basis and every failure goes in the history. Pressing Sync marks the next entry, so that what the clock
+    // did by itself stands out.
+    var history by remember(clock) { mutableStateOf(emptyList<SampleSyncEvent>()) }
+    var syncPressed by remember(clock) { mutableStateOf(false) }
+    LaunchedEffect(clock) {
+        fun record(event: SampleSyncEvent) {
+            history = (listOf(event) + history).take(SAMPLE_SYNC_HISTORY_SIZE)
+            syncPressed = false
+        }
+        launch {
+            clock.basis.filterNotNull().collect { basis ->
+                record(sampleSyncEvent(basis, uptimeSource.uptime(), syncPressed))
+            }
+        }
+        clock.syncStatus.filterIsInstance<FSTimeBasisSyncStatus.Failed>().collect { failed ->
+            record(sampleSyncEvent(failed, uptimeSource.uptime(), syncPressed))
+        }
+    }
+
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { clock.sync() }, enabled = syncStatus != FSTimeBasisSyncStatus.InProgress) {
+            Button(
+                onClick = {
+                    syncPressed = true
+                    clock.sync()
+                },
+                enabled = syncStatus != FSTimeBasisSyncStatus.InProgress,
+            ) {
                 Text("Sync")
             }
             if (storage != null) {
@@ -61,7 +99,43 @@ internal fun ClockPanel(clock: FSTimeBasisClock, storage: FSTimeBasisStorage?, m
         }
         NowValues(synced = basis?.timeAtUptime(reading.uptime), reading = reading)
         SyncStatusValues(syncStatus)
+        ResyncValues(resync, basis, syncStatus, reading.uptime)
         BasisValues(basis)
+        SyncHistory(history)
+    }
+}
+
+@Composable
+private fun ResyncValues(
+    resync: FSTimeBasisResync?,
+    basis: FSTimeBasis?,
+    syncStatus: FSTimeBasisSyncStatus,
+    uptime: Duration,
+) {
+    Column {
+        if (resync == null) {
+            LabeledValue("Next sync", "only when Sync is pressed")
+        } else {
+            LabeledValue("Re-sync interval", resync.interval.toString())
+            LabeledValue("Next sync", sampleNextSync(resync, basis, syncStatus, uptime))
+        }
+        basis?.let { LabeledValue("Since last sync", (uptime - it.uptimeAtSync).inWholeSeconds.seconds.toString()) }
+    }
+}
+
+@Composable
+private fun SyncHistory(history: List<SampleSyncEvent>) {
+    Column {
+        Text("Sync history, newest first, at uptime", style = MaterialTheme.typography.labelLarge)
+        if (history.isEmpty()) {
+            Text("nothing yet", style = MaterialTheme.typography.bodyMedium)
+        }
+        history.forEach { event ->
+            LabeledValue(
+                "${event.atUptime.inWholeSeconds.seconds}, ${event.trigger.label}",
+                event.outcome,
+            )
+        }
     }
 }
 

@@ -1,3 +1,4 @@
+import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import io.gitlab.arturbosch.detekt.Detekt
 import io.gitlab.arturbosch.detekt.DetektCreateBaselineTask
 import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
@@ -18,6 +19,7 @@ plugins {
     alias(libs.plugins.kobweb.application) apply false
     alias(libs.plugins.kotlinMultiplatform) apply false
     alias(libs.plugins.kover) apply false
+    alias(libs.plugins.vanniktech.maven.publish) apply false
 }
 
 private val defaultVersion by lazy {
@@ -122,29 +124,25 @@ fun Project.configureDetekt() {
     }
 }
 
+/**
+ * Publishes every module that applies the vanniktech plugin to Maven Central, with a sources jar, a javadoc jar of
+ * Dokka HTML (which javadoc.io serves) and, when [canSignArtifacts] allows, signatures.
+ *
+ * `publishToMavenCentral` uploads a deployment to the Central Portal and releases it, so the version appears on Maven
+ * Central without a step in the Portal. It needs a Portal user token in the Gradle properties `mavenCentralUsername`
+ * and `mavenCentralPassword`; the deploy workflow passes them from runner secrets. `publishToMavenLocal` needs neither
+ * credentials nor a key.
+ */
 fun Project.configureMavenPublishing() {
-    plugins.withType<MavenPublishPlugin> {
-        val dokkaHtmlJar = tasks.register<Jar>("dokkaHtmlJar") {
-            dependsOn(tasks.dokkaGenerateModuleHtml)
-            from(tasks.dokkaGenerateModuleHtml.flatMap { it.outputDirectory })
-            archiveClassifier.set("javadoc")
-        }
-        configure<PublishingExtension> {
-            publications.withType<MavenPublication>().configureEach {
-                pom.configure(project.name)
-                artifact(dokkaHtmlJar)
+    pluginManager.withPlugin("com.vanniktech.maven.publish") {
+        configure<MavenPublishBaseExtension> {
+            publishToMavenCentral(automaticRelease = true)
+            if (canSignArtifacts()) {
+                signAllPublications()
+            } else {
+                println("[INFO] ${project.name}: not signing; pass -Pcom.fsryan.signArtifacts=true and the three signing.* properties")
             }
-        }
-
-        if (canSignArtifacts()) {
-            plugins.withType<SigningPlugin> {
-                configure<SigningExtension> {
-                    sign(the<PublishingExtension>().publications)
-                }
-            }
-            tasks.withType<AbstractPublishToMaven>().configureEach {
-                mustRunAfter(tasks.withType<Sign>())
-            }
+            pom { configure(project.name) }
         }
     }
 }
@@ -166,6 +164,13 @@ fun MavenPom.configure(publicationName: String) {
     name.set(publicationName)
     description.set("$publicationName: part of kmp-time-basis, a Kotlin Multiplatform clock anchored to device uptime")
     inceptionYear.set("2026")
+    // The GitHub repository is a push mirror of the one on git.fsryan.com, which is where changes are made.
+    url.set("https://github.com/fsryan-org/kmp-time-basis")
+
+    issueManagement {
+        system.set("GitHub Issues")
+        url.set("https://github.com/fsryan-org/kmp-time-basis/issues")
+    }
 
     licenses {
         license {
@@ -177,12 +182,17 @@ fun MavenPom.configure(publicationName: String) {
 
     developers {
         developer {
-            id.set("ryan")
+            id.set("fsryan")
             name.set("Ryan Scott")
             email.set("ryan@fsryan.com")
             organization.set("FS Ryan")
             organizationUrl.set("https://www.fsryan.com")
         }
+    }
+
+    scm {
+        url.set("https://github.com/fsryan-org/kmp-time-basis")
+        connection.set("scm:git:https://github.com/fsryan-org/kmp-time-basis.git")
     }
 }
 
