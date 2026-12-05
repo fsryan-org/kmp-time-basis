@@ -2,7 +2,7 @@ package com.fsryan.util.timebasis
 
 import kotlin.time.Duration
 
-/** iOS: `NSUserDefaults` and the kernel's boot session UUID. */
+/** iOS: a file in `Library/Application Support`, left out of backups, and the kernel's boot session UUID. */
 actual fun FSTimeBasisPersistence.Companion.system(
     trust: FSTimeBasisPersistenceTrust,
     maxAge: Duration,

@@ -42,8 +42,27 @@ clock.sync()                    // returns at once; the result arrives through t
 - `clock.syncStatus` is a `StateFlow<FSTimeBasisSyncStatus>`: `Idle`, `InProgress`, or `Failed` with the reason each source failed.
 - `clock.now()` is the synced time plus the uptime elapsed since the sync. `FSTimeBasisClock` is a `kotlin.time.Clock`.
 - **While there is no basis, every read throws `FSTimeBasisNotSyncedException`.** The library never returns the system time as a substitute.
-- A call to `sync()` while one is running does nothing. The library does not sync periodically; call `sync()` when you want a fresh basis.
+- A call to `sync()` while one is running does nothing. Without a `resync`, the clock syncs only when you call `sync()`; with one, it keeps itself synced (see [Re-syncing by itself](#re-syncing-by-itself)).
 - The clock runs its syncs on a coroutine scope it owns. A clock that lives as long as the process needs no teardown; otherwise call `dispose()`, after which it still reports time but no longer syncs.
+
+### Re-syncing by itself
+
+Pass an `FSTimeBasisResync` and the clock keeps itself synced. It is off by default:
+
+```kotlin
+val clock = FSTimeBasisClock(
+    sources = sources,
+    resync = FSTimeBasisResync(interval = 30.minutes),   // defaults: every hour, retries from 30 s
+)
+```
+
+- With no basis, the clock syncs as soon as it is created; you need not call `sync()`.
+- It syncs again `interval` after the sync of its current basis, measured on the uptime counter. Every new basis starts the interval again: a periodic sync, your own call to `sync()`, or a basis another instance wrote to a shared store. A basis restored on the same uptime counter keeps the time of its original sync; one restored through the wall clock is synced again at once.
+- After a failed sync, whoever started it, the clock retries after `firstRetryDelay` (30 seconds), doubling the wait each time up to `maxRetryDelay` (the interval). The basis it had stays in use, and `syncStatus` reports each failure as usual.
+- A sync that is due while another is running does not start a second one, and `dispose()` ends the schedule with the rest of the clock's work.
+- The interval is at least one minute, and it is a minimum rather than a deadline: the clock re-checks the uptime counter at least once a minute, so a device that slept through a due sync syncs within about a minute of waking. A browser throttles the timers of a hidden tab to about once a minute, which delays a sync by as much. Each page still syncs for itself.
+
+Pick the interval from the drift you tolerate: a typical device clock drifts by 20 to 50 parts per million, about 70 to 180 milliseconds an hour. Every sync is a request to your sources, so keep it as long as that allows.
 
 ### Timestamping events before the first sync
 
@@ -97,7 +116,7 @@ Whether a browser may read that response from another origin has not been verifi
 
 ### Accuracy
 
-Each basis carries `errorBound`, the source's own estimate at the sync: half the round trip for the function and HTTP sources, plus the server's root distance for SNTP, plus TrustedTime's error estimate for TrustedTime. Expect tens of milliseconds on a good network. The bound does not grow with the drift of the uptime counter after the sync; sync again when that matters. TrustedTime reports whole milliseconds.
+Each basis carries `errorBound`, the source's own estimate at the sync: half the round trip for the function and HTTP sources, plus the server's root distance for SNTP, plus TrustedTime's error estimate for TrustedTime. Expect tens of milliseconds on a good network. The bound does not grow with the drift of the uptime counter after the sync; sync again when that matters, or let the clock [re-sync by itself](#re-syncing-by-itself). TrustedTime reports whole milliseconds.
 
 ### Persistence
 
@@ -111,12 +130,14 @@ FSTimeBasisClock(sources, persistence = FSTimeBasisPersistence.system())
 
 | Platform | Store | Boot identifier |
 |---|---|---|
-| Android | `SharedPreferences` | boot count |
-| iOS | `NSUserDefaults` | boot session UUID |
+| Android | a file in `noBackupFilesDir`, which Auto Backup and device-to-device transfers leave out | boot count |
+| iOS | a file in `Library/Application Support`, marked to be left out of iCloud and computer backups | boot session UUID |
 | JVM | `java.util.prefs.Preferences`, which belongs to the operating system's user: pass your own `key`, or applications share one basis | none, so a basis is restored only with `WallClockAllowed` |
 | Browser | none: nothing is kept, so every page syncs | none |
 
 `system()` takes the trust level, the maximum age, the storage `key`, and `uptimeConsistencyTolerance` (two seconds by default; the JVM ignores it). `FSTimeBasisStorage.system()` and `FSTimeBasisBootIdentifierSource.system()` are the two parts, for when you need only one.
+
+**Keep a stored basis out of backups.** A basis holds an uptime reading, which means nothing on another device or after a reset. On Android the boot identifier is a boot count, so a basis restored from a backup onto a device whose count happens to match would pass as being on the running counter, and the clock would be wrong by any amount. The stores of Android and iOS are left out of backups and device transfers for you, whatever your app's backup rules say. If you write your own `FSTimeBasisStorage`, keep what it stores out of them as well.
 
 **Android needs one manifest entry.** None of these functions takes a `Context`, which is what lets common code call them. The library captures the application context through `androidx.startup`, and the application registers the initializer in its manifest:
 
@@ -179,7 +200,7 @@ FSTimeBasisUtil.addSyncStatusListener(clock, status -> { /* FSTimeBasisSyncStatu
 
 | Module | From Java |
 |---|---|
-| `kmp-time-basis` | `FSTimeBasisClockFactory.create(...)` builds the clock. `FSTimeBasisUtil` has the rest: `sntpSource`, `blockingFunctionSource`, `create` and `system` for persistence, `systemUptimeNanoseconds`, the conversions and the listeners |
+| `kmp-time-basis` | `FSTimeBasisClockFactory.create(...)` builds the clock. `FSTimeBasisUtil` has the rest: `sntpSource`, `blockingFunctionSource`, `create` and `system` for persistence, `create(FSTimeBasisResync.Companion, intervalMilliseconds, ...)` for re-syncing, `systemUptimeNanoseconds`, the conversions and the listeners |
 | `kmp-time-basis-ktor-protocol` | `FSTimeBasisProtocolFactory.create(...)` |
 | `kmp-time-basis-ktor-client` | `FSTimeBasisKtorClientUtil.timeBasisServerSource(FSTimeBasisSource.Companion, ...)` |
 | `kmp-time-basis-ktor-server` | `FSTimeBasisRoutes.fsTimeBasisRoute(route)` (the module is JVM-only) |

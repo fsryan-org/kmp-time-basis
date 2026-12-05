@@ -81,6 +81,21 @@ internal fun SettingsPanel(
                 }
             }
         }
+        Text("Re-sync by itself", style = MaterialTheme.typography.labelLarge)
+        SampleResync.entries.forEach { resync ->
+            Row(
+                modifier = Modifier.fillMaxWidth().selectable(
+                    selected = resync == settings.resync,
+                    role = Role.RadioButton,
+                    onClick = { onSettingsChange(settings.copy(resync = resync)) },
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                RadioButton(selected = resync == settings.resync, onClick = null)
+                Text(resync.label)
+            }
+        }
         Button(onClick = onCreateClock, enabled = settings.sourceKinds.isNotEmpty()) {
             Text("Create clock")
         }

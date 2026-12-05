@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.fsryan.util.timebasis.FSTimeBasis
 import com.fsryan.util.timebasis.FSTimeBasisClock
+import com.fsryan.util.timebasis.FSTimeBasisResync
 import com.fsryan.util.timebasis.FSTimeBasisSource
 import com.fsryan.util.timebasis.FSTimeBasisSyncStatus
 import com.fsryan.util.timebasis.FSTimeBasisUptimeSource
@@ -38,6 +39,7 @@ import org.jetbrains.compose.web.dom.Label
 import org.jetbrains.compose.web.dom.Text
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 private const val DEFAULT_SERVER_URL = "http://localhost:8090/time-basis"
 private const val URL_FIELD_SIZE = 48
@@ -56,6 +58,7 @@ fun HomePage() {
     var serverUrl by remember { mutableStateOf(DEFAULT_SERVER_URL) }
     var useServer by remember { mutableStateOf(true) }
     var useDeviceClock by remember { mutableStateOf(false) }
+    var resyncEvery15Minutes by remember { mutableStateOf(false) }
     var clock by remember { mutableStateOf<FSTimeBasisClock?>(null) }
     var createError by remember { mutableStateOf<String?>(null) }
     val currentClock = clock
@@ -73,12 +76,14 @@ fun HomePage() {
                 onInput { serverUrl = it.value }
             }
             LabeledCheckbox("Device clock, through a function source", useDeviceClock) { useDeviceClock = it }
+            LabeledCheckbox("Re-sync by itself every 15 minutes", resyncEvery15Minutes) { resyncEvery15Minutes = it }
         }
         Button(
             onClick = {
                 val sources = sources(client, serverUrl.trim(), useServer, useDeviceClock)
                 try {
-                    clock = FSTimeBasisClock(sources = sources)
+                    val resync = if (resyncEvery15Minutes) FSTimeBasisResync(interval = 15.minutes) else null
+                    clock = FSTimeBasisClock(sources = sources, resync = resync)
                     createError = null
                 } catch (e: IllegalArgumentException) {
                     createError = e.message ?: "The clock could not be created."

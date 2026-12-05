@@ -3,6 +3,12 @@ package com.fsryan.util.timebasis
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.toKString
 import kotlinx.coroutines.runBlocking
+import platform.Foundation.NSApplicationSupportDirectory
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSNumber
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLIsExcludedFromBackupKey
+import platform.Foundation.NSUserDomainMask
 import platform.posix.getenv
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +41,7 @@ class FSTimeBasisIosPlatformTest {
     }
 
     @Test
-    fun shouldReadBackWhatWasWrittenToUserDefaults() = runBlocking {
+    fun shouldReadBackWhatWasWritten() = runBlocking {
         val storage = FSTimeBasisStorage.system(key = randomId())
         val value = randomId()
 
@@ -46,13 +52,40 @@ class FSTimeBasisIosPlatformTest {
     }
 
     @Test
-    fun shouldReadNothingFromUserDefaultsAfterClearing() = runBlocking {
+    fun shouldReadNothingAfterClearing() = runBlocking {
         val storage = FSTimeBasisStorage.system(key = randomId())
         storage.write(randomId())
 
         storage.clear()
 
         assertEquals(null, storage.read())
+    }
+
+    @Test
+    fun shouldReadTheLastValueWhenWrittenTwice() = runBlocking {
+        val storage = FSTimeBasisStorage.system(key = randomId())
+        val last = randomId()
+        storage.write(randomId())
+
+        storage.write(last)
+
+        assertEquals(last, storage.read())
+        storage.clear()
+    }
+
+    @Test
+    fun shouldMarkTheFileAndItsDirectoryToBeLeftOutOfBackups() = runBlocking {
+        val key = randomId()
+        FSTimeBasisStorage.system(key = key).write(randomId())
+        val applicationSupport = assertNotNull(
+            NSFileManager.defaultManager.URLsForDirectory(NSApplicationSupportDirectory, NSUserDomainMask).first()
+                as? NSURL,
+        )
+        val directory = assertNotNull(applicationSupport.URLByAppendingPathComponent(STORAGE_DIRECTORY_NAME))
+        val file = assertNotNull(directory.URLByAppendingPathComponent(storageFileName(key)))
+
+        assertEquals(listOf(true, true), listOf(directory, file).map { it.isExcludedFromBackup() })
+        FSTimeBasisStorage.system(key = key).clear()
     }
 
     @Test
@@ -101,4 +134,12 @@ class FSTimeBasisIosPlatformTest {
         val systemTime = Clock.System.now()
         assertTrue((now - systemTime).absoluteValue < 60.seconds, "SNTP says $now, the system clock $systemTime")
     }
+}
+
+/** Reads `NSURLIsExcludedFromBackupKey` afresh, not from the URL's cache of resource values. */
+@OptIn(ExperimentalForeignApi::class)
+private fun NSURL.isExcludedFromBackup(): Boolean? {
+    removeCachedResourceValueForKey(NSURLIsExcludedFromBackupKey)
+    val values = resourceValuesForKeys(listOf(NSURLIsExcludedFromBackupKey), error = null)
+    return (values?.get(NSURLIsExcludedFromBackupKey) as? NSNumber)?.boolValue
 }

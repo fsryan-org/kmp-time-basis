@@ -2,7 +2,9 @@ package com.fsryan.util.timebasis
 
 import kotlin.time.Duration
 
-/** Android: `SharedPreferences` and the boot count, with the application context of the startup initializer. */
+/**
+ * Android: a file in `noBackupFilesDir` and the boot count, with the application context of the startup initializer.
+ */
 actual fun FSTimeBasisPersistence.Companion.system(
     trust: FSTimeBasisPersistenceTrust,
     maxAge: Duration,

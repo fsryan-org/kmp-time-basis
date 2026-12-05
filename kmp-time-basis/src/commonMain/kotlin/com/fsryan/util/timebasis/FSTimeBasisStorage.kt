@@ -13,6 +13,11 @@ import kotlinx.coroutines.flow.emptyFlow
  * ignored by the clock, which then behaves as if nothing was stored. An implementation must not block the calling
  * thread for long: a clock calls [read] on the thread that creates it, and a [read] that returns without suspending
  * lets the clock have its restored basis before its factory returns.
+ *
+ * Keep the stored value out of backups and device-to-device transfers. A basis carried to another device, or to the
+ * same device after a reset, holds an uptime reading of another counter: on Android, whose boot identifier is a boot
+ * count, it can be restored as if it were on the running counter, and the clock is then wrong by any amount. The
+ * [system][FSTimeBasisStorage.Companion.system] stores of Android and iOS are left out of both.
  */
 interface FSTimeBasisStorage {
     /**
@@ -57,9 +62,15 @@ interface FSTimeBasisStorage {
  * Creates the store of the platform.
  *
  * The implementation depends on the platform:
- * - Android: a private `SharedPreferences` file named `com.fsryan.util.timebasis`. It needs the application context,
- * which `FSTimeBasisAndroidStartupInitializer` captures.
- * - iOS: the standard `NSUserDefaults`.
+ * - Android: a file in the directory `com.fsryan.util.timebasis` of the application's `noBackupFilesDir`, which Auto
+ * Backup and device-to-device transfers leave out. It needs the application context, which
+ * `FSTimeBasisAndroidStartupInitializer` captures.
+ * - iOS: a file in the directory `com.fsryan.util.timebasis` of the application's `Library/Application Support`,
+ * marked with `NSURLIsExcludedFromBackupKey` so that iCloud and computer backups leave it out.
+ *
+ * On Android and iOS, each key has its own file, named after the key. ASCII letters, digits, `_`, `-` and every `.` but
+ * a leading one are kept as they are; every other character takes three to twelve characters of the name, which can
+ * be at most 255 characters long.
  * - JVM: the user node `com/fsryan/util/timebasis` of `java.util.prefs.Preferences`, which allows a key of at most 80
  * characters.
  * - Browser (JS and WasmJs): a store that keeps nothing, so that every page syncs for itself. No uptime counter is
@@ -70,6 +81,8 @@ interface FSTimeBasisStorage {
  * @param key the key the basis is kept under. It is a wire contract with earlier runs of the application: changing it
  * abandons the stored basis.
  * @return the store
+ * @throws IllegalArgumentException on Android and iOS, if [key] is empty or too long to name a file, and on the JVM,
+ * if [key] is longer than 80 characters
  * @throws IllegalStateException on Android, if the application has not registered
  * `FSTimeBasisAndroidStartupInitializer` with `androidx.startup`
  */

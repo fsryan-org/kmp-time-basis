@@ -68,7 +68,11 @@ internal fun SampleApp(platform: SamplePlatform, modifier: Modifier = Modifier) 
                 try {
                     val persistence = platform.persistence?.invoke(settings.trust)
                     val sources = platform.sources(settings, client)
-                    val clock = FSTimeBasisClock(sources = sources, persistence = persistence)
+                    val clock = FSTimeBasisClock(
+                        sources = sources,
+                        persistence = persistence,
+                        resync = settings.resync.resync(),
+                    )
                     sampleClock = SampleClock(clock, persistence)
                     createError = null
                 } catch (e: IllegalArgumentException) {

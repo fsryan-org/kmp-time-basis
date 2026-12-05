@@ -24,6 +24,7 @@ The sample application for `kmp-time-basis`. It is not a published artifact; it 
 Choose the sources and how far a stored basis is trusted, then **Create clock**. The app then shows, ten times a second, the synced time, the device's own time, the difference between them and the uptime, with the sync status and every field of the basis below.
 
 - **Sync** calls `FSTimeBasisClock.sync()`.
+- **Re-sync by itself** creates the clock with an `FSTimeBasisResync`: it syncs at once, without **Sync**, and again at the interval chosen. The JS site offers every 15 minutes. "Uptime at sync" shows when the last sync happened, and stopping the server shows the retries in the sync status.
 - **Create clock** again disposes the clock and makes a new one, which restores from the store. This tries what a process restart does without restarting the process. Restarting the app tries the real thing.
 - **Clear stored basis** empties the store.
 

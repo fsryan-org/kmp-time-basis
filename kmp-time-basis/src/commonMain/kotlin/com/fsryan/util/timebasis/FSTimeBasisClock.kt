@@ -10,13 +10,17 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.jvm.JvmName
 import kotlin.jvm.JvmOverloads
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
@@ -55,6 +59,9 @@ interface FSTimeBasisClock: Clock {
      * The sources are tried in the order they were given, and the first one to produce a time ends the sync. The result
      * arrives through [basis] on success and through [syncStatus] on failure. A call made while a sync is running does
      * nothing, and so does a call made after [dispose].
+     *
+     * A clock created with an [FSTimeBasisResync] also calls this by itself, and a call made here starts its interval
+     * again once it produces a basis.
      */
     fun sync()
 
@@ -93,8 +100,8 @@ interface FSTimeBasisClock: Clock {
     fun timeAtSystemTime(systemTime: Instant): Instant
 
     /**
-     * Stops the clock's background work for good: a running sync is canceled, no later sync starts, and the clock stops
-     * listening to its store.
+     * Stops the clock's background work for good: a running sync is canceled, no later sync starts, periodic syncs end,
+     * and the clock stops listening to its store.
      *
      * The clock keeps its basis, so [now] and the conversions keep working. Call it only when the clock will not be
      * used to sync again; a clock that lives as long as the process never needs it.
@@ -105,15 +112,19 @@ interface FSTimeBasisClock: Clock {
 /**
  * Creates an [FSTimeBasisClock].
  *
- * The clock does not sync by itself: call [FSTimeBasisClock.sync]. When [persistence] is given and allows it, a
- * persisted basis is restored before this function returns, provided the store answers without suspending. The clock
- * runs its syncs on a coroutine scope of its own; [FSTimeBasisClock.dispose] ends it.
+ * Without [resync], the clock does not sync by itself: call [FSTimeBasisClock.sync]. With it, the clock keeps itself
+ * synced from the moment it is created, as [FSTimeBasisResync] describes, and [FSTimeBasisClock.sync] remains available
+ * for a sync now. When [persistence] is given and allows it, a persisted basis is restored before this function
+ * returns, provided the store answers without suspending. The clock runs its syncs on a coroutine scope of its own;
+ * [FSTimeBasisClock.dispose] ends it.
  *
  * From Java this is `FSTimeBasisClockFactory.create(...)`.
  *
  * @param sources the time sources, in the order they are tried; copied, so later changes to the list have no effect
  * @param persistence where the basis is kept between process restarts and how far a persisted basis is trusted, or
  * `null` to keep nothing
+ * @param resync how often the clock syncs by itself and how it retries a failed sync, or `null` for no syncs other
+ * than the calls to [FSTimeBasisClock.sync]
  * @param uptimeSource the uptime counter the clock projects time with
  * @param systemClock the system clock, read only to record [FSTimeBasis.systemTimeAtSync] and to restore a persisted
  * basis, never to compute the current synchronized time
@@ -126,6 +137,7 @@ interface FSTimeBasisClock: Clock {
 fun FSTimeBasisClock(
     sources: List<FSTimeBasisSource>,
     persistence: FSTimeBasisPersistence? = null,
+    resync: FSTimeBasisResync? = null,
     uptimeSource: FSTimeBasisUptimeSource = FSTimeBasisUptimeSource.system(),
     systemClock: Clock = Clock.System,
 ): FSTimeBasisClock {
@@ -134,6 +146,7 @@ fun FSTimeBasisClock(
         uptimeSource = uptimeSource,
         systemClock = systemClock,
         persistence = persistence,
+        resync = resync,
     )
 }
 
@@ -144,11 +157,18 @@ internal class FSTimeBasisClockImpl internal constructor(
     private val systemClock: Clock,
     persistence: FSTimeBasisPersistence?,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    resync: FSTimeBasisResync? = null,
 ): FSTimeBasisClock {
     private val sources: List<FSTimeBasisSource> = sources.toList()
     private val store: FSTimeBasisStore? = persistence?.let { FSTimeBasisStore(it, uptimeSource, systemClock) }
     private val mutableBasis = MutableStateFlow<FSTimeBasis?>(null)
     private val mutableSyncStatus = MutableStateFlow<FSTimeBasisSyncStatus>(FSTimeBasisSyncStatus.Idle)
+
+    /**
+     * The syncs that failed in a row since the last basis, as their count and the uptime reading when the last one
+     * ended, or `null` when the last sync did not fail.
+     */
+    private val failureStreak = MutableStateFlow<Pair<Int, Duration>?>(null)
 
     override val basis: StateFlow<FSTimeBasis?> = mutableBasis.asStateFlow()
     override val syncStatus: StateFlow<FSTimeBasisSyncStatus> = mutableSyncStatus.asStateFlow()
@@ -158,7 +178,15 @@ internal class FSTimeBasisClockImpl internal constructor(
         val ids = sources.map { it.id }
         require(ids.toSet().size == ids.size) { "Every FSTimeBasisSource of one clock needs its own id, but got $ids" }
         val adopt: (FSTimeBasis) -> Unit = { restored ->
-            mutableBasis.update { current -> if (shouldReplace(current, restored)) restored else current }
+            var replaced = false
+            mutableBasis.update { current ->
+                replaced = shouldReplace(current, restored)
+                if (replaced) restored else current
+            }
+            // Some instance synced successfully, so the failures before it no longer call for a retry.
+            if (replaced) {
+                failureStreak.value = null
+            }
         }
         if (store != null) {
             // Undispatched, so that a store that answers without suspending is restored before the factory returns.
@@ -166,6 +194,9 @@ internal class FSTimeBasisClockImpl internal constructor(
                 store.restore()?.let(adopt)
                 store.restorableUpdates.collect { adopt(it) }
             }
+        }
+        if (resync != null) {
+            scope.launch { keepSynced(resync) }
         }
     }
 
@@ -178,7 +209,16 @@ internal class FSTimeBasisClockImpl internal constructor(
         } while (!mutableSyncStatus.compareAndSet(status, FSTimeBasisSyncStatus.InProgress))
 
         val job = scope.launch {
-            mutableSyncStatus.value = syncWithFirstAnsweringSource()
+            val status = syncWithFirstAnsweringSource()
+            failureStreak.update { streak ->
+                if (status is FSTimeBasisSyncStatus.Failed) {
+                    val failuresBefore = streak?.let { (failures, _) -> failures } ?: 0
+                    failuresBefore + 1 to uptimeSource.uptime()
+                } else {
+                    null
+                }
+            }
+            mutableSyncStatus.value = status
         }
         // A disposed clock never runs, or never finishes, the block above.
         job.invokeOnCompletion { cause ->
@@ -196,6 +236,47 @@ internal class FSTimeBasisClockImpl internal constructor(
 
     override fun dispose() {
         scope.cancel()
+    }
+
+    /**
+     * Syncs whenever the next sync is due, for as long as the scope lives. Any change of the basis, the status or the
+     * failures works out the due time again, so a manual sync, an adopted basis and a running sync are all accounted
+     * for.
+     */
+    private suspend fun keepSynced(resync: FSTimeBasisResync) {
+        combine(mutableBasis, mutableSyncStatus, failureStreak, ::Triple).collectLatest { (basis, status, streak) ->
+            if (status is FSTimeBasisSyncStatus.InProgress) {
+                return@collectLatest
+            }
+            val due = when {
+                streak != null -> {
+                    val (failures, lastFailureAtUptime) = streak
+                    lastFailureAtUptime + resync.retryDelayAfter(failures)
+                }
+                basis == null || basis.origin == FSTimeBasisOrigin.RestoredThroughWallClock -> null
+                else -> basis.uptimeAtSync + resync.interval
+            }
+            waitUntilUptime(due)
+            sync()
+        }
+    }
+
+    /**
+     * Returns once the uptime counter reaches [due], at once when it is `null`. The wait is re-checked against the
+     * counter at least every [MAX_RESYNC_WAIT_STEP], because a timer can stop while a device sleeps while the uptime
+     * counter keeps going.
+     */
+    private suspend fun waitUntilUptime(due: Duration?) {
+        if (due == null) {
+            return
+        }
+        while (true) {
+            val remaining = due - uptimeSource.uptime()
+            if (!remaining.isPositive()) {
+                return
+            }
+            delay(remaining.coerceAtMost(MAX_RESYNC_WAIT_STEP))
+        }
     }
 
     private fun requireBasis(): FSTimeBasis = mutableBasis.value ?: throw FSTimeBasisNotSyncedException()
@@ -257,3 +338,6 @@ internal class FSTimeBasisClockImpl internal constructor(
         )
     }
 }
+
+/** The longest a periodic sync waits before it checks the uptime counter again. */
+internal val MAX_RESYNC_WAIT_STEP: Duration = 1.minutes

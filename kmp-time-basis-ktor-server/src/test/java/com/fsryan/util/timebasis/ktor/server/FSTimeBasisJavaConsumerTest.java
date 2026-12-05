@@ -15,6 +15,7 @@ import com.fsryan.util.timebasis.FSTimeBasisListenerRegistration;
 import com.fsryan.util.timebasis.FSTimeBasisNotSyncedException;
 import com.fsryan.util.timebasis.FSTimeBasisPersistence;
 import com.fsryan.util.timebasis.FSTimeBasisPersistenceTrust;
+import com.fsryan.util.timebasis.FSTimeBasisResync;
 import com.fsryan.util.timebasis.FSTimeBasisSource;
 import com.fsryan.util.timebasis.FSTimeBasisSourceType;
 import com.fsryan.util.timebasis.FSTimeBasisSyncStatus;
@@ -167,6 +168,32 @@ public class FSTimeBasisJavaConsumerTest {
         }
         assertNotNull(storage.read());
         assertNull(FSTimeBasisBootIdentifierSource.Companion.none().bootIdentifier());
+    }
+
+    @Test
+    public void shouldSyncByItselfWhenGivenAResyncSchedule() throws InterruptedException {
+        FSTimeBasisResync resync = FSTimeBasisUtil.create(FSTimeBasisResync.Companion, TimeUnit.MINUTES.toMillis(30));
+        FSTimeBasisClock clock = FSTimeBasisClockFactory.create(
+            List.of(FSTimeBasisUtil.blockingFunctionSource(FSTimeBasisSource.Companion, "java", () -> SERVER_TIME)),
+            null,
+            resync
+        );
+        CountDownLatch latch = new CountDownLatch(1);
+        FSTimeBasisListenerRegistration registration = FSTimeBasisUtil.addBasisListener(clock, basis -> latch.countDown());
+
+        // No call to sync(): the schedule syncs at once when the clock has no basis.
+        boolean synced = latch.await(10, TimeUnit.SECONDS);
+        registration.remove();
+        clock.dispose();
+        assertTrue("no basis within 10 seconds", synced);
+    }
+
+    @Test
+    public void shouldBuildAResyncScheduleWithTheKotlinDefaults() {
+        assertEquals(
+            FSTimeBasisUtil.create(FSTimeBasisResync.Companion, TimeUnit.HOURS.toMillis(1), 30_000L),
+            FSTimeBasisUtil.create(FSTimeBasisResync.Companion)
+        );
     }
 
     @Test

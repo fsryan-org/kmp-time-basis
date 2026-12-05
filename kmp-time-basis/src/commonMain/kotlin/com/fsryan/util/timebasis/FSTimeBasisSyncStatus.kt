@@ -15,7 +15,8 @@ sealed interface FSTimeBasisSyncStatus {
 
     /**
      * The last sync ended without any source producing a time. The basis the clock had before, if any, is unchanged.
-     * The status stays [Failed] until the next call to [FSTimeBasisClock.sync].
+     * The status stays [Failed] until the next sync starts: a call to [FSTimeBasisClock.sync] or, for a clock with
+     * an [FSTimeBasisResync], a retry.
      */
     class Failed internal constructor(failures: List<FSTimeBasisSyncFailure>): FSTimeBasisSyncStatus {
         /** The failure of each source, in the order the sources were tried. */

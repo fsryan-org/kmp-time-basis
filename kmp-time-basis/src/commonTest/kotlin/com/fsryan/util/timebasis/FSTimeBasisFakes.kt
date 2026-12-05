@@ -1,7 +1,9 @@
 package com.fsryan.util.timebasis
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -29,6 +31,20 @@ internal fun randomId(): String = "id|${Random.nextLong()}%${Random.nextInt()}"
 /** An uptime counter that only moves when a test moves it. */
 internal class FSFakeTimeBasisUptimeSource(var now: Duration = randomUptime()): FSTimeBasisUptimeSource {
     override fun uptime(): Duration = now
+}
+
+/**
+ * An uptime counter that moves with the virtual time of [scheduler], from a random start. [ranAhead] is uptime that
+ * passed while no timer ran, as while a device sleeps.
+ */
+internal class FSVirtualTimeUptimeSource(
+    private val scheduler: TestCoroutineScheduler,
+    private val start: Duration = randomUptime(),
+): FSTimeBasisUptimeSource {
+    var ranAhead: Duration = Duration.ZERO
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun uptime(): Duration = start + scheduler.currentTime.milliseconds + ranAhead
 }
 
 /** A system clock that only moves when a test moves it. */

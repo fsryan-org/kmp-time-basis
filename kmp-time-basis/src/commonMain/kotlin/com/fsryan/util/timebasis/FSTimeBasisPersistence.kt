@@ -125,6 +125,8 @@ private data class FSTimeBasisPersistenceData(
  * since the sync for a stored uptime reading without a boot identifier still to count as being on the running counter,
  * or `null` to never accept that as proof. Ignored on the JVM and in browsers.
  * @return the configuration
+ * @throws IllegalArgumentException on Android and iOS, if [key] is empty or too long to name a file, and on the JVM,
+ * if [key] is longer than 80 characters
  * @throws IllegalStateException on Android, if the application has not registered
  * `FSTimeBasisAndroidStartupInitializer` with `androidx.startup`
  */

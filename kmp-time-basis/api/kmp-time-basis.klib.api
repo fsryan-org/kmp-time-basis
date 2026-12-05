@@ -122,6 +122,17 @@ abstract interface com.fsryan.util.timebasis/FSTimeBasisPersistence { // com.fsr
     final object Companion // com.fsryan.util.timebasis/FSTimeBasisPersistence.Companion|null[0]
 }
 
+abstract interface com.fsryan.util.timebasis/FSTimeBasisResync { // com.fsryan.util.timebasis/FSTimeBasisResync|null[0]
+    abstract val firstRetryDelay // com.fsryan.util.timebasis/FSTimeBasisResync.firstRetryDelay|{}firstRetryDelay[0]
+        abstract fun <get-firstRetryDelay>(): kotlin.time/Duration // com.fsryan.util.timebasis/FSTimeBasisResync.firstRetryDelay.<get-firstRetryDelay>|<get-firstRetryDelay>(){}[0]
+    abstract val interval // com.fsryan.util.timebasis/FSTimeBasisResync.interval|{}interval[0]
+        abstract fun <get-interval>(): kotlin.time/Duration // com.fsryan.util.timebasis/FSTimeBasisResync.interval.<get-interval>|<get-interval>(){}[0]
+    abstract val maxRetryDelay // com.fsryan.util.timebasis/FSTimeBasisResync.maxRetryDelay|{}maxRetryDelay[0]
+        abstract fun <get-maxRetryDelay>(): kotlin.time/Duration // com.fsryan.util.timebasis/FSTimeBasisResync.maxRetryDelay.<get-maxRetryDelay>|<get-maxRetryDelay>(){}[0]
+
+    final object Companion // com.fsryan.util.timebasis/FSTimeBasisResync.Companion|null[0]
+}
+
 abstract interface com.fsryan.util.timebasis/FSTimeBasisSample { // com.fsryan.util.timebasis/FSTimeBasisSample|null[0]
     abstract val errorBound // com.fsryan.util.timebasis/FSTimeBasisSample.errorBound|{}errorBound[0]
         abstract fun <get-errorBound>(): kotlin.time/Duration // com.fsryan.util.timebasis/FSTimeBasisSample.errorBound.<get-errorBound>|<get-errorBound>(){}[0]
@@ -206,8 +217,9 @@ final fun (com.fsryan.util.timebasis/FSTimeBasisPersistence.Companion).com.fsrya
 final fun (com.fsryan.util.timebasis/FSTimeBasisSource.Companion).com.fsryan.util.timebasis/function(kotlin/String, com.fsryan.util.timebasis/FSTimeBasisSourceType = ..., kotlin/Int = ..., kotlin.time/Duration = ..., kotlin.coroutines/SuspendFunction0<kotlin.time/Instant>): com.fsryan.util.timebasis/FSTimeBasisSource // com.fsryan.util.timebasis/function|function@com.fsryan.util.timebasis.FSTimeBasisSource.Companion(kotlin.String;com.fsryan.util.timebasis.FSTimeBasisSourceType;kotlin.Int;kotlin.time.Duration;kotlin.coroutines.SuspendFunction0<kotlin.time.Instant>){}[0]
 final fun (com.fsryan.util.timebasis/FSTimeBasisStorage.Companion).com.fsryan.util.timebasis/system(kotlin/String = ...): com.fsryan.util.timebasis/FSTimeBasisStorage // com.fsryan.util.timebasis/system|system@com.fsryan.util.timebasis.FSTimeBasisStorage.Companion(kotlin.String){}[0]
 final fun (com.fsryan.util.timebasis/FSTimeBasisUptimeSource.Companion).com.fsryan.util.timebasis/system(): com.fsryan.util.timebasis/FSTimeBasisUptimeSource // com.fsryan.util.timebasis/system|system@com.fsryan.util.timebasis.FSTimeBasisUptimeSource.Companion(){}[0]
-final fun com.fsryan.util.timebasis/FSTimeBasisClock(kotlin.collections/List<com.fsryan.util.timebasis/FSTimeBasisSource>, com.fsryan.util.timebasis/FSTimeBasisPersistence? = ..., com.fsryan.util.timebasis/FSTimeBasisUptimeSource = ..., kotlin.time/Clock = ...): com.fsryan.util.timebasis/FSTimeBasisClock // com.fsryan.util.timebasis/FSTimeBasisClock|FSTimeBasisClock(kotlin.collections.List<com.fsryan.util.timebasis.FSTimeBasisSource>;com.fsryan.util.timebasis.FSTimeBasisPersistence?;com.fsryan.util.timebasis.FSTimeBasisUptimeSource;kotlin.time.Clock){}[0]
+final fun com.fsryan.util.timebasis/FSTimeBasisClock(kotlin.collections/List<com.fsryan.util.timebasis/FSTimeBasisSource>, com.fsryan.util.timebasis/FSTimeBasisPersistence? = ..., com.fsryan.util.timebasis/FSTimeBasisResync? = ..., com.fsryan.util.timebasis/FSTimeBasisUptimeSource = ..., kotlin.time/Clock = ...): com.fsryan.util.timebasis/FSTimeBasisClock // com.fsryan.util.timebasis/FSTimeBasisClock|FSTimeBasisClock(kotlin.collections.List<com.fsryan.util.timebasis.FSTimeBasisSource>;com.fsryan.util.timebasis.FSTimeBasisPersistence?;com.fsryan.util.timebasis.FSTimeBasisResync?;com.fsryan.util.timebasis.FSTimeBasisUptimeSource;kotlin.time.Clock){}[0]
 final fun com.fsryan.util.timebasis/FSTimeBasisPersistence(com.fsryan.util.timebasis/FSTimeBasisStorage, com.fsryan.util.timebasis/FSTimeBasisPersistenceTrust = ..., kotlin.time/Duration = ..., com.fsryan.util.timebasis/FSTimeBasisBootIdentifierSource = ..., kotlin.time/Duration? = ...): com.fsryan.util.timebasis/FSTimeBasisPersistence // com.fsryan.util.timebasis/FSTimeBasisPersistence|FSTimeBasisPersistence(com.fsryan.util.timebasis.FSTimeBasisStorage;com.fsryan.util.timebasis.FSTimeBasisPersistenceTrust;kotlin.time.Duration;com.fsryan.util.timebasis.FSTimeBasisBootIdentifierSource;kotlin.time.Duration?){}[0]
+final fun com.fsryan.util.timebasis/FSTimeBasisResync(kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ...): com.fsryan.util.timebasis/FSTimeBasisResync // com.fsryan.util.timebasis/FSTimeBasisResync|FSTimeBasisResync(kotlin.time.Duration;kotlin.time.Duration;kotlin.time.Duration){}[0]
 final fun com.fsryan.util.timebasis/FSTimeBasisSample(kotlin.time/Instant, kotlin.time/Duration, kotlin.time/Duration): com.fsryan.util.timebasis/FSTimeBasisSample // com.fsryan.util.timebasis/FSTimeBasisSample|FSTimeBasisSample(kotlin.time.Instant;kotlin.time.Duration;kotlin.time.Duration){}[0]
 
 // Targets: [ios]

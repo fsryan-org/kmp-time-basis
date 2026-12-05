@@ -1,6 +1,6 @@
 # kmp-time-basis: Project Plan
 
-Status: draft 8, 2026-11-28; Phases 1 to 7 implemented 2026-11-27, see section 7, except periodic re-sync (F19), which draft 8 moved into Phase 1. Draft 8 brings the requirements in line with the code after a review (`requirements-review.md`). License: Apache 2.0. Open source from the first commit.
+Status: draft 8, 2026-11-28; Phases 1 to 7 implemented 2026-11-27, see section 7. Periodic re-sync (F19), which draft 8 moved into Phase 1, implemented 2026-11-30. Draft 8 brings the requirements in line with the code after a review (`requirements-review.md`). License: Apache 2.0. Open source from the first commit.
 
 Maven coordinates: group `com.fsryan.util`, base artifact `kmp-time-basis`.
 
@@ -53,7 +53,7 @@ None combines a real SNTP engine, millisecond fidelity, and an uptime anchor acr
 | F16 | That route can be installed inside or outside an authenticated block of the server's routing configuration |
 | F17 | An opinionated HTTP client source that speaks exactly the protocol of the server component |
 | F18 | The consumer chooses the header names when configuring the server component and the matching client |
-| F19 | The clock can re-sync on its own at an interval the consumer configures, in addition to `sync()`. Added in draft 8 (D33); the API shape is still to be decided |
+| F19 | The clock can re-sync on its own at an interval the consumer configures, in addition to `sync()`. Added in draft 8 (D33); the shape is under "Periodic re-sync" |
 
 ### The use case behind F9 to F10a
 
@@ -144,7 +144,7 @@ A browser application must add an HTTP module or inject its own function, becaus
 | D30 | Java NTP libraries (such as Apache Commons Net) are a reference, not a dependency | Proposed |
 | D31 | Adopt TIDAL's selection logic: shortest round trip per server, then median offset across servers | Proposed |
 | D32 | Add what TIDAL lacks: an origin-timestamp check on replies, typed errors, and cancellation that propagates | Proposed |
-| D33 | Reversed in draft 8: periodic re-sync is part of v1, in Phase 1 (F19) | Decided |
+| D33 | Reversed in draft 8: periodic re-sync is part of v1, in Phase 1 (F19). Shape decided 2026-11-30, under "Periodic re-sync" | Decided |
 | D33a | Persistence goes through a small storage interface the consumer implements or picks, so the primary module gains no storage dependency | Proposed |
 | D33b | Trust in a persisted basis is one of three configured levels, described under "Persistence and trust" | Proposed |
 | D33c | Reversed in draft 8: in a browser every page syncs for itself, and no basis is carried across page loads (see "Browser: every page syncs") | Decided |
@@ -211,6 +211,23 @@ Decided in draft 8, reversing D33c and D33d: in a browser, no basis is carried f
 **In the code** (done in draft 8): on JS and WasmJs, `FSTimeBasisStorage.system()` returns a store that keeps nothing and `FSTimeBasisPersistence.system()` restores nothing, whatever its arguments. The `localStorage` store and the `BroadcastChannel` propagation are gone. The common declarations are unchanged, so common code still calls them on every platform, and no public signature changed. The browser uptime source is `performance.now()` alone. An application that wants a basis carried between pages anyway, and accepts the wall clock that implies, can inject a function source (F13). The consistency check stays in common code: Android and iOS use it when the device reports no boot identifier.
 
 Within one page a single basis is used by every clock of that page that shares the same instance; sharing between tabs is out of scope with the rest.
+
+### Periodic re-sync
+
+Decided 2026-11-30 (F19, D33). The consumer passes an `FSTimeBasisResync` to the clock's factory, after `persistence`; `null`, the default, means the clock syncs only when `sync()` is called. `FSTimeBasisResync(interval = 1.hours, firstRetryDelay = 30.seconds, maxRetryDelay = interval)` throws for an interval under one minute or a non-positive first retry delay, and clamps the first retry delay to the interval and the maximum retry delay between the two.
+
+| Topic | Behavior |
+|---|---|
+| Start | With no basis, the clock syncs as soon as it is created |
+| When the next sync is due | `interval` after the sync of the current basis, on the clock's uptime source. A basis restored on the same uptime keeps its original sync time; one restored through the wall clock is due at once |
+| Manual `sync()` | Unchanged. Any new basis starts the interval again: a periodic sync, a manual one, or a basis adopted from a shared store, so instances sharing a store do not both sync |
+| Coalescing | A periodic sync goes through `sync()`; one that is due while a sync runs does nothing, and the due time is worked out again when that sync ends |
+| Failures | After a failed sync, manual or periodic, retry after `firstRetryDelay`, doubling up to `maxRetryDelay`. A success, or an adopted basis, ends the retries. The basis stays in use, and `syncStatus` reports each failure |
+| Sleep | The wait is re-checked against the uptime counter at least once a minute, because a timer can stop while the device sleeps and uptime keeps counting. The interval is a minimum, not a deadline |
+| `dispose()` | Ends the schedule for good |
+| Browsers | No special code. Each page syncs at load and then at the interval; hidden tabs throttle timers to about once a minute |
+
+From Java: `FSTimeBasisUtil.create(FSTimeBasisResync.Companion, intervalMilliseconds, ...)`.
 
 ### Function-backed source
 
@@ -293,7 +310,7 @@ Timestamps are parsed with era handling, so the 2036 rollover of the 32-bit seco
 - [x] Boot identifier abstraction, with a fake for tests
 - [x] Storage interface, and restore logic for the three trust levels and maximum age
 - [x] Unit tests for all of the above, with no network
-- [ ] Periodic re-sync at a configured interval (F19, D33), with its tests on the host, in browsers, on the iOS simulator and on the managed device
+- [x] Periodic re-sync at a configured interval (F19, D33), with its tests on the host, in browsers, on the iOS simulator and on the managed device
 
 ### Phase 2: SNTP over UDP on JVM and Android
 
@@ -388,7 +405,7 @@ Every "Proposed" row of section 4 was implemented as proposed, so each still nee
 | Sync failures (Q5, D21a) | `syncStatus: StateFlow<FSTimeBasisSyncStatus>`: `Idle`, `InProgress`, `Failed(failures)`, one `FSTimeBasisSyncFailure` per source with a `FSTimeBasisSyncFailureReason` (`Timeout`, `Network`, `InvalidResponse`, `Unavailable`, `Unknown`) |
 | `Clock.now()` (Q6) | Throws `FSTimeBasisNotSyncedException` like every other read |
 | Trust levels (Q5a, D33b) | `FSTimeBasisPersistenceTrust.None`, `SameBootOnly` (the default), `WallClockAllowed`, plus `maxAge` |
-| Default storage (Q5b) | `SharedPreferences` on Android, `NSUserDefaults` on iOS, `java.util.prefs.Preferences` (the operating system user's node) on the JVM, nothing in browsers. On the JVM only a wall-clock restore is possible |
+| Default storage (Q5b) | A file in `noBackupFilesDir` on Android, a file in `Library/Application Support` marked with `NSURLIsExcludedFromBackupKey` on iOS, `java.util.prefs.Preferences` (the operating system user's node) on the JVM, nothing in browsers. On the JVM only a wall-clock restore is possible. Android and iOS used `SharedPreferences` and `NSUserDefaults` until 2026-12-02; both are backed up by default, and a basis restored from a backup onto another device can match its boot count on Android and be restored as same-uptime. A store an application supplies must be kept out of backups as well (the `FSTimeBasisStorage` KDoc says so) |
 | D21 | `FSTimeBasis.errorBound`, and `FSTimeBasis.origin`: `Synced`, `RestoredOnSameUptime`, `RestoredThroughWallClock` |
 | iOS boot identifier (Q5c) | `sysctl kern.bootsessionuuid`. Returns a value on the simulator; not run on a device |
 | iOS UDP (Q7) | POSIX sockets on `Dispatchers.IO`, so the primary module keeps its coroutines-only dependency. `ktor-network` was not evaluated |
@@ -421,7 +438,7 @@ The open-ended source of `kmp-time-basis-http` stays Kotlin-only.
 - **Fixed in draft 8: TrustedTime on out-of-date Play services took the full timeout.** On the emulator's Play services (version 201817019), `TrustedTime.createClient()` never completed: Play services waits for the user to update it. The source failed over with `Timeout` after its 10-second default instead of with `Unavailable`, so every sync on such a device waited that long before the next source. The source now checks the installed version first and fails over as `Unavailable` at once (about 20 ms on the emulator). The minimum, 240600000, is private to the TrustedTime client of `play-services-time` 16.0.1, so the source copies it; the version catalog says to check it when that library is updated. Found by the device test.
 - **Fixed in draft 8: a crash on out-of-date Play services.** Play services 18.5 calls `androidx.core`'s `PendingIntentCompat` in that case but declares `androidx.core` 1.2.0, which lacks it, so an application that pulled in no newer `androidx.core` crashed instead of failing over. The TrustedTime module now declares `androidx.core` 1.10.1, the first line with the class. It needs compileSdk 33, below the 34 that `androidx.startup` 1.2.0 already needs, so it raises no consumer's compileSdk. The version check above keeps the source from reaching that call; the dependency stays for any other path that does. Found by the device test.
 - Browser test of the HTTP source with a cross-origin request (Phase 5). The HTTP sources are tested in the browser against Ktor's mock engine only.
-- Android: every KMP module with an Android target has the `pixel2api30` managed device of the module-shape playbook (*Scaffolding the Net Module Family*, Step 2), in the `test` source set tree, so the common tests run on it as well as the Android ones; `test_all` runs `pixel2api30AndroidDeviceTest`. The uptime source, boot count, `SharedPreferences` store, platform persistence and the SNTP transport are tested there. Only on the emulator, not on a physical device.
+- Android: every KMP module with an Android target has the `pixel2api30` managed device of the module-shape playbook (*Scaffolding the Net Module Family*, Step 2), in the `test` source set tree, so the common tests run on it as well as the Android ones; `test_all` runs `pixel2api30AndroidDeviceTest`. The uptime source, boot count, file store, platform persistence and the SNTP transport are tested there. Only on the emulator, not on a physical device.
 - iOS: simulator tests pass, including a live SNTP exchange by IP address. Host name resolution could not be exercised, because Gradle runs simulator tests standalone, without a resolver. Nothing has run on a physical device (Phase 6), and Q8 (uptime across sleep) is open on every platform.
 - The TrustedTime API (Phase 7) was confirmed against the classes of `play-services-time` 16.0.1, not against Google's documentation pages.
 - The sample apps: the desktop app was driven against the sample server, and the iOS app was launched in a simulator. The Android app and the two browser apps build, but were not run: this machine has no Android emulator, and no browser that could be driven. No app has run on a physical device.

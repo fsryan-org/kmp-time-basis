@@ -135,6 +135,35 @@ fun FSTimeBasisPersistence.Companion.system(
     return system(trust = trust, maxAge = maxAgeOf(maxAgeMilliseconds))
 }
 
+/**
+ * Creates an [FSTimeBasisResync] with its durations in milliseconds, for callers that cannot pass a `Duration`, such as
+ * Java. From Java this is `FSTimeBasisUtil.create(FSTimeBasisResync.Companion, ...)`; Kotlin callers use the
+ * [FSTimeBasisResync] function, whose rules apply here too.
+ *
+ * @receiver the companion of [FSTimeBasisResync], which anchors this function
+ * @param intervalMilliseconds how long after the sync of the current basis the next sync is due, in milliseconds; at
+ * least one minute; one hour when not given
+ * @param firstRetryDelayMilliseconds how long to wait after a failed sync before retrying, in milliseconds; 30 seconds
+ * when not given; a value above the interval is treated as the interval
+ * @param maxRetryDelayMilliseconds the cap for the doubling wait between retries, in milliseconds; the interval when
+ * not given; clamped to the range from the first retry delay to the interval
+ * @return the configuration
+ * @throws IllegalArgumentException if [intervalMilliseconds] is shorter than one minute, or if
+ * [firstRetryDelayMilliseconds] is not positive
+ */
+@JvmOverloads
+fun FSTimeBasisResync.Companion.create(
+    intervalMilliseconds: Long = DEFAULT_RESYNC_INTERVAL.inWholeMilliseconds,
+    firstRetryDelayMilliseconds: Long = DEFAULT_RESYNC_FIRST_RETRY_DELAY.inWholeMilliseconds,
+    maxRetryDelayMilliseconds: Long = intervalMilliseconds,
+): FSTimeBasisResync {
+    return FSTimeBasisResync(
+        interval = intervalMilliseconds.milliseconds,
+        firstRetryDelay = firstRetryDelayMilliseconds.milliseconds,
+        maxRetryDelay = maxRetryDelayMilliseconds.milliseconds,
+    )
+}
+
 internal fun maxAgeOf(maxAgeMilliseconds: Long): Duration {
     return if (maxAgeMilliseconds == FS_TIME_BASIS_NO_MAX_AGE) Duration.INFINITE else maxAgeMilliseconds.milliseconds
 }

@@ -3,6 +3,7 @@ package com.fsryan.util.timebasis
 import androidx.startup.AppInitializer
 import androidx.test.platform.app.InstrumentationRegistry
 import app.cash.turbine.test
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
@@ -14,7 +15,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 
-/** Runs on a device, against its uptime counter, its boot count and `SharedPreferences`. */
+/** Runs on a device, against its uptime counter, its boot count and the file store in `noBackupFilesDir`. */
 class FSTimeBasisAndroidPlatformTest {
 
     private val testKey = randomId()
@@ -50,7 +51,7 @@ class FSTimeBasisAndroidPlatformTest {
     }
 
     @Test
-    fun shouldReadBackWhatWasWrittenToSharedPreferences() = runBlocking {
+    fun shouldReadBackWhatWasWritten() = runBlocking {
         val storage = FSTimeBasisStorage.system(key = testKey)
         val value = randomId()
 
@@ -61,13 +62,37 @@ class FSTimeBasisAndroidPlatformTest {
     }
 
     @Test
-    fun shouldReadNothingFromSharedPreferencesAfterClearing() = runBlocking {
+    fun shouldReadNothingAfterClearing() = runBlocking {
         val storage = FSTimeBasisStorage.system(key = testKey)
         storage.write(randomId())
 
         storage.clear()
 
         assertNull(storage.read())
+    }
+
+    @Test
+    fun shouldReadTheLastValueWhenWrittenTwice() = runBlocking {
+        val storage = FSTimeBasisStorage.system(key = testKey)
+        val last = randomId()
+        storage.write(randomId())
+
+        storage.write(last)
+
+        assertEquals(last, storage.read())
+        storage.clear()
+    }
+
+    @Test
+    fun shouldKeepTheValueInTheDirectoryThatIsNeverBackedUp() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val value = randomId()
+        FSTimeBasisStorage.system(key = testKey).write(value)
+
+        val file = File(File(context.noBackupFilesDir, STORAGE_DIRECTORY_NAME), storageFileName(testKey))
+
+        assertEquals(value, file.readText())
+        FSTimeBasisStorage.system(key = testKey).clear()
     }
 
     @Test

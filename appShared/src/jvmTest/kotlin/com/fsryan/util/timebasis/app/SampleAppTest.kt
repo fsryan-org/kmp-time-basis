@@ -60,6 +60,16 @@ class SampleAppTest {
         onNodeWithText(FSTimeBasisOrigin.RestoredOnSameUptime.name).assertDoesNotExist()
     }
 
+    @Test
+    fun shouldSyncWithoutSyncBeingPressedWhenTheClockReSyncsByItself() = runComposeUiTest {
+        setContent { SampleApp(platform = FakeSamplePlatform(FakeStorage())) }
+        clickOn(SampleResync.Every15Minutes.label)
+
+        createClockOnTheDeviceClockSource()
+
+        waitForText(FSTimeBasisOrigin.Synced.name)
+    }
+
     private fun ComposeUiTest.createClockOnTheDeviceClockSource() {
         clickOn(SampleSourceKind.TimeBasisServer.label)
         clickOn(SampleSourceKind.DeviceClock.label)

@@ -1,11 +1,15 @@
 package com.fsryan.util.timebasis.app
 
 import com.fsryan.util.timebasis.FSTimeBasisPersistenceTrust
+import com.fsryan.util.timebasis.FSTimeBasisResync
 import com.fsryan.util.timebasis.FSTimeBasisSource
 import com.fsryan.util.timebasis.function
 import com.fsryan.util.timebasis.ktor.client.timeBasisServer
 import io.ktor.client.HttpClient
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /** The sources the sample can put into a clock, in the order the clock tries them. */
 internal enum class SampleSourceKind(val label: String) {
@@ -15,12 +19,21 @@ internal enum class SampleSourceKind(val label: String) {
     DeviceClock("Device clock, through a function source"),
 }
 
+/** How often the next clock syncs by itself, if at all. */
+internal enum class SampleResync(val label: String, val resync: () -> FSTimeBasisResync?) {
+    Off("Off: only when Sync is pressed", { null }),
+    EveryMinute("Every minute", { FSTimeBasisResync(interval = 1.minutes, firstRetryDelay = 5.seconds) }),
+    Every15Minutes("Every 15 minutes", { FSTimeBasisResync(interval = 15.minutes) }),
+    Hourly("Every hour", { FSTimeBasisResync(interval = 1.hours) }),
+}
+
 /** What the next clock is created with. */
 internal data class SampleSettings(
     val serverUrl: String,
     val ntpServers: String,
     val sourceKinds: Set<SampleSourceKind>,
     val trust: FSTimeBasisPersistenceTrust,
+    val resync: SampleResync = SampleResync.Off,
 )
 
 /** The [SampleSourceKind]s this platform can build. */
