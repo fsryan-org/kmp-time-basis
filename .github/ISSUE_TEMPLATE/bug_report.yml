@@ -1,0 +1,77 @@
+name: Bug report
+description: The library reports a wrong time, fails to sync, crashes, or behaves differently from its documentation.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please search the existing issues first, and see
+        [CONTRIBUTING.md](https://github.com/fsryan-org/kmp-time-basis/blob/main/CONTRIBUTING.md#reporting-issues)
+        for what makes a report easy to act on.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version of the kmp-time-basis artifacts you use.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: modules
+    attributes:
+      label: Modules
+      multiple: true
+      options:
+        - kmp-time-basis
+        - kmp-time-basis-http
+        - kmp-time-basis-ktor-protocol
+        - kmp-time-basis-ktor-client
+        - kmp-time-basis-ktor-server
+        - kmp-time-basis-android-trustedtime
+    validations:
+      required: true
+  - type: dropdown
+    id: targets
+    attributes:
+      label: Targets where it happens
+      multiple: true
+      options:
+        - Android
+        - iOS
+        - JVM
+        - JS (browser)
+        - WasmJs (browser)
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS and version, device or simulator, browser, JDK, Kotlin version, as relevant.
+      placeholder: "Android 14 on a Pixel 7; Kotlin 2.4.21"
+  - type: textarea
+    id: sources
+    attributes:
+      label: Clock configuration
+      description: How you create the clock — its sources, persistence and resync. Leave out credentials and private URLs.
+      render: kotlin
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Include exception stack traces and the `syncStatus` failures, if any.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The smallest code or sequence of steps that shows the problem. A failing test is best.
+    validations:
+      required: true

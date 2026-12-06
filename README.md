@@ -6,8 +6,7 @@ The library synchronizes with a time source, then projects the current time forw
 
 A **time basis** is the pair the library is built around: a synchronized time and the uptime reading taken at the moment of that sync.
 
-> **Status:** pre-release. The library is implemented and tested on every target, but nothing is published yet, and some behavior has only been checked on simulators and in headless Firefox. See [the plan](kmp-time-basis-plan.md) and [the steps before the first release](pre-release-steps.md).
-
+> **Status:** pre-release. The library is implemented and tested on every target, but nothing is published yet, and some behavior has only been checked on simulators and in headless Firefox.
 ## Modules
 
 All artifacts are in the group `com.fsryan.util`.
@@ -273,6 +272,10 @@ The tests need no network. The integration tests against public NTP servers run 
 KMP_TIME_BASIS_LIVE_TESTS=true ./gradlew :kmp-time-basis:jvmTest
 SIMCTL_CHILD_KMP_TIME_BASIS_LIVE_TESTS=true ./gradlew :kmp-time-basis:iosSimulatorArm64Test
 ```
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

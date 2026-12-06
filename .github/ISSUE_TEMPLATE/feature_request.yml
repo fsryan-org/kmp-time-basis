@@ -1,0 +1,46 @@
+name: Feature request
+description: Propose a new time source, platform, option or other change to the library.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the suggestion. Please search the existing issues first. If you plan to implement it yourself,
+        say so: we can agree on the approach here before you open a pull request.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you are trying to do, and what about the library stops you or makes it hard.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: The change you suggest. For new public API, a sketch of how calling code would read.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds you use today, such as implementing `FSTimeBasisSource` or `FSTimeBasisStorage` yourself.
+  - type: dropdown
+    id: targets
+    attributes:
+      label: Targets affected
+      multiple: true
+      options:
+        - Android
+        - iOS
+        - JVM
+        - JS (browser)
+        - WasmJs (browser)
+        - All
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to implement this myself.
