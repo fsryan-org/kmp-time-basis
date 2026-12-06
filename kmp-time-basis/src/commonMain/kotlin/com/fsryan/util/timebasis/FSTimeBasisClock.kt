@@ -38,6 +38,11 @@ import kotlin.time.Instant
  * once a basis is emitted. If the device rebooted in between, so that the stored reading is no longer usable (see
  * [FSTimeBasisBootIdentifierSource]), [timeAtSystemTime] is the fallback.
  *
+ * [basis] and [syncStatus] are the only ways to observe the clock; it offers no listeners. Both are [StateFlow]s, so a
+ * caller that cannot collect a flow, such as Java, reads the current value with `getValue()`, and to be told of every
+ * change converts the flow with the adapter of its choice, such as `asPublisher()` from `kotlinx-coroutines-reactive`
+ * or `asFlowable()` from `kotlinx-coroutines-rx3`.
+ *
  * It is also a [kotlin.time.Clock], with the difference that [now] can throw.
  */
 interface FSTimeBasisClock: Clock {

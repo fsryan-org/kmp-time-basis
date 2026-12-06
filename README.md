@@ -176,7 +176,7 @@ To use your own store, implement `FSTimeBasisStorage` (`read`, `write`, `clear`)
 
 ## Using it from Java
 
-`kotlin.time.Duration`, `suspend` functions and flows are not usable from Java. The common API is not bent to fit: the JVM and Android source sets add functions that take milliseconds, nanoseconds, blocking functions and listeners. Every one of them is an extension, anchored on the type it belongs to, so Kotlin reads `FSTimeBasisSource.sntpSource(...)` and Java passes that anchor as the first argument:
+`kotlin.time.Duration` and `suspend` functions are not usable from Java. The common API is not bent to fit: the JVM and Android source sets add functions that take milliseconds, nanoseconds and blocking functions. Every one of them is an extension, anchored on the type it belongs to, so Kotlin reads `FSTimeBasisSource.sntpSource(...)` and Java passes that anchor as the first argument:
 
 ```java
 FSTimeBasisClock clock = FSTimeBasisClockFactory.create(List.of(
@@ -191,21 +191,22 @@ FSTimeBasisClock clock = FSTimeBasisClockFactory.create(List.of(
 // Store this with the event.
 long eventUptime = FSTimeBasisUtil.systemUptimeNanoseconds(FSTimeBasisUptimeSource.Companion);
 
-FSTimeBasisUtil.addBasisListener(clock, basis -> {                       // called on a background thread
+FSTimeBasis basis = clock.getBasis().getValue();                     // null until the first sync
+if (basis != null) {
     kotlin.time.Instant eventTime = FSTimeBasisUtil.timeAtUptimeNanoseconds(basis, eventUptime);
-});
-FSTimeBasisUtil.addSyncStatusListener(clock, status -> { /* FSTimeBasisSyncStatus.Failed has getFailures() */ });
+}
+FSTimeBasisSyncStatus status = clock.getSyncStatus().getValue();     // FSTimeBasisSyncStatus.Failed has getFailures()
 ```
 
 | Module | From Java |
 |---|---|
-| `kmp-time-basis` | `FSTimeBasisClockFactory.create(...)` builds the clock. `FSTimeBasisUtil` has the rest: `sntpSource`, `blockingFunctionSource`, `create` and `system` for persistence, `create(FSTimeBasisResync.Companion, intervalMilliseconds, ...)` for re-syncing, `systemUptimeNanoseconds`, the conversions and the listeners |
+| `kmp-time-basis` | `FSTimeBasisClockFactory.create(...)` builds the clock. `FSTimeBasisUtil` has the rest: `sntpSource`, `blockingFunctionSource`, `create` and `system` for persistence, `create(FSTimeBasisResync.Companion, intervalMilliseconds, ...)` for re-syncing, `systemUptimeNanoseconds` and the conversions |
 | `kmp-time-basis-ktor-protocol` | `FSTimeBasisProtocolFactory.create(...)` |
 | `kmp-time-basis-ktor-client` | `FSTimeBasisKtorClientUtil.timeBasisServerSource(FSTimeBasisSource.Companion, ...)` |
 | `kmp-time-basis-ktor-server` | `FSTimeBasisRoutes.fsTimeBasisRoute(route)` (the module is JVM-only) |
 | `kmp-time-basis-android-trustedtime` | `FSTimeBasisTrustedTimeUtil.trustedTimeSource(FSTimeBasisSource.Companion)` |
 
-The functions that look like constructors in Kotlin (`FSTimeBasisClock(...)`, `FSTimeBasisProtocol(...)`) are named `create` for Java. Times are `kotlin.time.Instant`; `toEpochMilliseconds()`, `getEpochSeconds()` and `getNanosecondsOfSecond()` convert them. A store written in Java implements `FSTimeBasisBlockingStorage`. Remove a listener's registration when done; disposing the clock does not end it. The open-ended source of `kmp-time-basis-http` cannot be configured from Java, because its extractor is a `suspend` function; use `blockingFunctionSource` with your own HTTP client instead.
+The functions that look like constructors in Kotlin (`FSTimeBasisClock(...)`, `FSTimeBasisProtocol(...)`) are named `create` for Java. Times are `kotlin.time.Instant`; `toEpochMilliseconds()`, `getEpochSeconds()` and `getNanosecondsOfSecond()` convert them. A store written in Java implements `FSTimeBasisBlockingStorage`. The clock's `basis` and `syncStatus` are `StateFlow`s, and the library offers no other way to observe them: Java reads the current value with `getValue()`, and to be told of every change converts the flow with the adapter of its choice, such as `asPublisher()` from `kotlinx-coroutines-reactive` or `asFlowable()` from `kotlinx-coroutines-rx3`. The open-ended source of `kmp-time-basis-http` cannot be configured from Java, because its extractor is a `suspend` function; use `blockingFunctionSource` with your own HTTP client instead.
 
 ## Server setup
 

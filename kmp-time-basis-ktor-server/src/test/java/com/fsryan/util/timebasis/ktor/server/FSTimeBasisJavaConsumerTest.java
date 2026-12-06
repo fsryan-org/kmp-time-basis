@@ -11,7 +11,6 @@ import com.fsryan.util.timebasis.FSTimeBasisBlockingStorage;
 import com.fsryan.util.timebasis.FSTimeBasisBootIdentifierSource;
 import com.fsryan.util.timebasis.FSTimeBasisClock;
 import com.fsryan.util.timebasis.FSTimeBasisClockFactory;
-import com.fsryan.util.timebasis.FSTimeBasisListenerRegistration;
 import com.fsryan.util.timebasis.FSTimeBasisNotSyncedException;
 import com.fsryan.util.timebasis.FSTimeBasisPersistence;
 import com.fsryan.util.timebasis.FSTimeBasisPersistenceTrust;
@@ -27,11 +26,11 @@ import com.fsryan.util.timebasis.ktor.protocol.FSTimeBasisProtocolFactory;
 import io.ktor.client.HttpClient;
 import io.ktor.client.HttpClientJvmKt;
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
 import kotlin.Unit;
 import kotlin.time.Instant;
+import kotlinx.coroutines.flow.StateFlow;
 import org.junit.Test;
 
 /**
@@ -62,21 +61,29 @@ public class FSTimeBasisJavaConsumerTest {
         }
     }
 
+    /**
+     * Waits up to 10 seconds for the current value of {@code flow} to match. The clock's flows are {@link StateFlow}s, so
+     * Java reads them with {@code getValue()}; to be called on every change, convert the flow with an adapter such as
+     * {@code kotlinx-coroutines-reactive}'s {@code asPublisher}.
+     */
+    private static <T> T awaitValue(StateFlow<T> flow, Predicate<T> matches) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        T value = flow.getValue();
+        while (!matches.test(value)) {
+            assertTrue("no matching value within 10 seconds", System.nanoTime() < deadline);
+            Thread.sleep(10);
+            value = flow.getValue();
+        }
+        return value;
+    }
+
     private static FSTimeBasis awaitBasis(FSTimeBasisClock clock) throws InterruptedException {
-        AtomicReference<FSTimeBasis> heard = new AtomicReference<>();
-        CountDownLatch latch = new CountDownLatch(1);
-        FSTimeBasisListenerRegistration registration = FSTimeBasisUtil.addBasisListener(clock, basis -> {
-            heard.set(basis);
-            latch.countDown();
-        });
         clock.sync();
-        assertTrue("no basis within 10 seconds", latch.await(10, TimeUnit.SECONDS));
-        registration.remove();
-        return heard.get();
+        return awaitValue(clock.getBasis(), basis -> basis != null);
     }
 
     @Test
-    public void shouldSyncWithABlockingFunctionAndTellAListener() throws InterruptedException {
+    public void shouldSyncWithABlockingFunction() throws InterruptedException {
         FSTimeBasisSource source =
             FSTimeBasisUtil.blockingFunctionSource(FSTimeBasisSource.Companion, "java", () -> SERVER_TIME);
         FSTimeBasisClock clock = FSTimeBasisClockFactory.create(List.of(source));
@@ -121,26 +128,18 @@ public class FSTimeBasisJavaConsumerTest {
     }
 
     @Test
-    public void shouldTellAStatusListenerWhyTheSyncFailed() throws InterruptedException {
+    public void shouldReportWhyTheSyncFailed() throws InterruptedException {
         FSTimeBasisSource source = FSTimeBasisUtil.blockingFunctionSource(FSTimeBasisSource.Companion, "java", () -> {
             throw new java.io.IOException("the server is down");
         });
         FSTimeBasisClock clock = FSTimeBasisClockFactory.create(List.of(source));
-        AtomicReference<FSTimeBasisSyncStatus.Failed> failed = new AtomicReference<>();
-        CountDownLatch latch = new CountDownLatch(1);
-        FSTimeBasisListenerRegistration registration = FSTimeBasisUtil.addSyncStatusListener(clock, status -> {
-            if (status instanceof FSTimeBasisSyncStatus.Failed) {
-                failed.set((FSTimeBasisSyncStatus.Failed) status);
-                latch.countDown();
-            }
-        });
 
         clock.sync();
 
-        assertTrue("no failure within 10 seconds", latch.await(10, TimeUnit.SECONDS));
-        registration.remove();
+        FSTimeBasisSyncStatus status =
+            awaitValue(clock.getSyncStatus(), it -> it instanceof FSTimeBasisSyncStatus.Failed);
         clock.dispose();
-        assertEquals("java", failed.get().getFailures().get(0).getSourceId());
+        assertEquals("java", ((FSTimeBasisSyncStatus.Failed) status).getFailures().get(0).getSourceId());
     }
 
     @Test
@@ -178,14 +177,11 @@ public class FSTimeBasisJavaConsumerTest {
             null,
             resync
         );
-        CountDownLatch latch = new CountDownLatch(1);
-        FSTimeBasisListenerRegistration registration = FSTimeBasisUtil.addBasisListener(clock, basis -> latch.countDown());
 
         // No call to sync(): the schedule syncs at once when the clock has no basis.
-        boolean synced = latch.await(10, TimeUnit.SECONDS);
-        registration.remove();
+        FSTimeBasis basis = awaitValue(clock.getBasis(), it -> it != null);
         clock.dispose();
-        assertTrue("no basis within 10 seconds", synced);
+        assertNotNull(basis);
     }
 
     @Test

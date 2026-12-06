@@ -68,14 +68,6 @@ public final class com/fsryan/util/timebasis/FSTimeBasisFunctionSourceKt {
 	public static synthetic fun function-myKFqkg$default (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;IJLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
 }
 
-public abstract interface class com/fsryan/util/timebasis/FSTimeBasisListener {
-	public abstract fun onBasisChanged (Lcom/fsryan/util/timebasis/FSTimeBasis;)V
-}
-
-public abstract interface class com/fsryan/util/timebasis/FSTimeBasisListenerRegistration {
-	public abstract fun remove ()V
-}
-
 public final class com/fsryan/util/timebasis/FSTimeBasisNotSyncedException : java/lang/IllegalStateException {
 }
 
@@ -240,10 +232,6 @@ public final class com/fsryan/util/timebasis/FSTimeBasisSyncStatus$InProgress : 
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class com/fsryan/util/timebasis/FSTimeBasisSyncStatusListener {
-	public abstract fun onSyncStatusChanged (Lcom/fsryan/util/timebasis/FSTimeBasisSyncStatus;)V
-}
-
 public abstract interface class com/fsryan/util/timebasis/FSTimeBasisUptimeSource {
 	public static final field Companion Lcom/fsryan/util/timebasis/FSTimeBasisUptimeSource$Companion;
 	public abstract fun uptime-UwyO8pc ()J
@@ -258,8 +246,6 @@ public final class com/fsryan/util/timebasis/FSTimeBasisUptimeSourceAndroidKt {
 
 public final class com/fsryan/util/timebasis/FSTimeBasisUtil {
 	public static final field FS_TIME_BASIS_NO_MAX_AGE J
-	public static final fun addBasisListener (Lcom/fsryan/util/timebasis/FSTimeBasisClock;Lcom/fsryan/util/timebasis/FSTimeBasisListener;)Lcom/fsryan/util/timebasis/FSTimeBasisListenerRegistration;
-	public static final fun addSyncStatusListener (Lcom/fsryan/util/timebasis/FSTimeBasisClock;Lcom/fsryan/util/timebasis/FSTimeBasisSyncStatusListener;)Lcom/fsryan/util/timebasis/FSTimeBasisListenerRegistration;
 	public static final fun blockingFunctionSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lcom/fsryan/util/timebasis/FSTimeBasisBlockingFetch;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
 	public static final fun blockingFunctionSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lcom/fsryan/util/timebasis/FSTimeBasisBlockingFetch;Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
 	public static final fun blockingFunctionSource (Lcom/fsryan/util/timebasis/FSTimeBasisSource$Companion;Ljava/lang/String;Lcom/fsryan/util/timebasis/FSTimeBasisBlockingFetch;Lcom/fsryan/util/timebasis/FSTimeBasisSourceType;I)Lcom/fsryan/util/timebasis/FSTimeBasisSource;
