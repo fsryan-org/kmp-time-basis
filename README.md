@@ -6,7 +6,8 @@ The library synchronizes with a time source, then projects the current time forw
 
 A **time basis** is the pair the library is built around: a synchronized time and the uptime reading taken at the moment of that sync.
 
-> **Status:** pre-release. The library is implemented and tested on every target, but nothing is published yet, and some behavior has only been checked on simulators and in headless Firefox.
+> **Status:** published on Maven Central, before 1.0, so a minor version may still break the API. Some behavior has only been checked on simulators and in headless Firefox. See the [release notes](ReleaseNotes.md) for what changed in each version.
+
 ## Modules
 
 All artifacts are in the group `com.fsryan.util`.
